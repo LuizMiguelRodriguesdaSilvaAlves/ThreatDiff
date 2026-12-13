@@ -2,19 +2,24 @@
 
 Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os itens descrevem objetivos planejados; uma etapa só deve ser marcada como concluída depois de implementada, revisada e validada.
 
+**Estado da V0.1.0:** código, estrutura e arquivos de teste foram preparados na branch. A execução dos testes ainda está pendente; itens de implementação marcados como concluídos não significam que a versão foi validada.
+
 ## V0.1.0 — Core Diff Engine
 
 **Objetivo:** comparar duas árvores de diretórios e produzir evidências reproduzíveis de integridade.
 
-- [ ] Estruturar o pacote Python e a CLI.
-- [ ] Inventariar arquivos regulares recursivamente.
-- [ ] Calcular hashes SHA-256 em blocos.
-- [ ] Não seguir links simbólicos.
-- [ ] Identificar arquivos adicionados, removidos, modificados e inalterados.
-- [ ] Gerar resumo no terminal e relatório JSON versionado.
-- [ ] Tratar falhas de leitura como falha da análise, sem apresentar inventário parcial como completo.
-- [ ] Criar testes unitários e de integração.
-- [ ] Documentar instalação, execução, limitações e formato do relatório.
+- [x] Estruturar o pacote Python e a CLI.
+- [x] Inventariar arquivos regulares recursivamente.
+- [x] Calcular hashes SHA-256 em blocos.
+- [x] Não seguir links simbólicos durante o inventário.
+- [x] Identificar arquivos adicionados, removidos, modificados e inalterados.
+- [x] Gerar resumo no terminal e relatório JSON versionado.
+- [x] Tratar falhas de leitura como falha da análise, sem apresentar inventário parcial como completo.
+- [x] Criar testes unitários e de integração iniciais.
+- [x] Documentar instalação, execução, limitações e formato do relatório.
+- [ ] Executar a suíte de testes no ambiente do mantenedor.
+- [ ] Corrigir eventuais falhas encontradas durante os testes.
+- [ ] Revisar o comportamento em Windows e em pelo menos um ambiente Unix-like.
 
 **Fora do escopo:** arquivos ZIP, comparação estrutural de código, regras de detecção, MITRE ATT&CK, OWASP automatizado, IA, API, banco de dados e dashboard.
 
