@@ -11,7 +11,7 @@
 
 </div>
 
-> **Projeto em desenvolvimento.** A branch v0.1.0 contém a fundação inicial do motor de comparação. Os testes automatizados foram preparados, mas ainda não foram executados ou validados no ambiente do mantenedor.
+> **Projeto em desenvolvimento.** A branch v0.1.0 contém a fundação inicial do motor de comparação. A suíte automatizada foi executada no ambiente Windows, com 11 testes aprovados, 1 ignorado por limitação de privilégios e nenhuma falha. A validação multiplataforma ainda está pendente.
 
 ## 1. Visão geral
 
@@ -153,7 +153,7 @@ Também será possível executar a CLI pelo módulo Python:
 python -m threatdiff compare --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/comparison.json
 ```
 
-O diretório de saída do relatório deve ficar fora das duas árvores comparadas. Links simbólicos são ignorados durante o inventário, e as raízes de comparação não podem ser iguais nem estar aninhadas.
+O diretório de saída do relatório deve ficar fora das duas árvores comparadas. A implementação ignora links simbólicos durante o inventário, sem segui-los. Esse comportamento ainda precisa de validação prática em um ambiente que permita criar links simbólicos. As raízes de comparação não podem ser iguais nem estar aninhadas.
 
 ## 9. Formato do relatório
 
@@ -196,13 +196,30 @@ Os valores acima são fictícios. Os caminhos completos locais não são incluí
 
 ## 10. Testes
 
-Os testes automatizados estão em tests/ e utilizam pytest.
+Os testes automatizados estão em `tests/` e utilizam pytest.
+
+Execute a suíte com:
 
 ```bash
-python -m pytest
+python -m pytest -v
 ```
 
-**Estado nesta branch:** testes preparados, execução pendente. A validação local deverá ser realizada antes de considerar a V0.1.0 pronta para integração.
+### Resultado da validação local
+
+A suíte foi executada no ambiente Windows com Python 3.14.7 e pytest 9.2.0.
+
+| Resultado | Quantidade |
+|---|---:|
+| Aprovados | 11 |
+| Ignorados | 1 |
+| Falhas | 0 |
+| Total | 12 |
+
+O teste ignorado verifica o tratamento de links simbólicos. Ele não foi executado porque o ambiente Windows utilizado não permitiu sua criação sem privilégios adicionais.
+
+Também foram realizados testes manuais complementares de inventário recursivo e vazio, classificação de alterações, hashing de arquivos grandes, integridade do relatório e tratamento de falhas simuladas de escrita.
+
+**Estado nesta branch:** validação automatizada local concluída sem falhas. A revisão em ambiente Linux/Unix-like e a validação prática de links simbólicos permanecem pendentes.
 
 ## 11. Roadmap
 
