@@ -41,3 +41,34 @@ def test_compare_manifest_inventory_with_candidate_inventory(tmp_path):
         "changed.txt": "modified",
         "removed.txt": "removed",
     }
+
+
+def test_compare_inventories_rejects_same_digest_with_different_sizes():
+    import pytest
+
+    from threatdiff.exceptions import ComparisonError
+    from threatdiff.models import FileRecord
+
+    digest = "a" * 64
+    baseline = {
+        "sample.bin": FileRecord(
+            path="sample.bin",
+            sha256=digest,
+            size_bytes=10,
+        )
+    }
+    candidate = {
+        "sample.bin": FileRecord(
+            path="sample.bin",
+            sha256=digest,
+            size_bytes=11,
+        )
+    }
+
+    with pytest.raises(ComparisonError, match="same SHA-256 but different sizes"):
+        compare_inventories(
+            baseline,
+            candidate,
+            baseline_name="baseline",
+            candidate_name="candidate",
+        )
