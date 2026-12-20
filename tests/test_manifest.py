@@ -116,6 +116,7 @@ def test_load_manifest_rejects_duplicate_json_keys(tmp_path):
         (lambda data: data["metadata"].update({"unexpected": "value"}), "unsupported fields"),
         (lambda data: data.update({"unexpected": "value"}), "unsupported fields"),
         (lambda data: data.update({"generated_at": "not-a-date"}), "ISO 8601"),
+        (lambda data: data.update({"generated_at": "2026-12-20T12:00:00+01:00"}), "UTC timezone"),
     ],
 )
 def test_load_manifest_rejects_invalid_manifest_fields(tmp_path, mutate, message):
