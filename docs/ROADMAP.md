@@ -2,7 +2,7 @@
 
 Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os itens descrevem objetivos planejados; uma etapa só deve ser marcada como concluída depois de implementada, revisada e validada.
 
-**Estado da V0.1.0:** implementação inicial, estrutura e documentação estão disponíveis na branch. A suíte automatizada foi executada no Windows com 11 testes aprovados, 1 ignorado e nenhuma falha. Também foram realizados testes manuais complementares. A validação prática de links simbólicos e a revisão em ambiente Unix-like permanecem pendentes. Portanto, a V0.1.0 ainda não está concluída nem validada em múltiplas plataformas.
+**Estado da V0.1.0:** implementação inicial, estrutura e documentação estão disponíveis na branch. A suíte automatizada foi executada no Windows (11 aprovados, 1 ignorado e 0 falhas) e no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas). O teste de links simbólicos passou no Ubuntu. Também foram executados testes manuais complementares nos dois ambientes. A validação registrada cobre Windows e Ubuntu via WSL2; não equivale a teste em uma instalação Linux independente.
 
 ## V0.1.0 — Core Diff Engine
 
@@ -17,11 +17,12 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 - [x] Tratar falhas de leitura como falha da análise, sem apresentar inventário parcial como completo.
 - [x] Criar testes unitários e de integração iniciais.
 - [x] Documentar instalação, execução, limitações e formato do relatório.
-- [x] Executar a suíte de testes no ambiente do mantenedor (11 aprovados, 1 ignorado e 0 falhas).
-- [x] Analisar os resultados da suíte; nenhuma falha foi identificada.
-- [x] Executar testes manuais complementares de inventário, hashing, comparação e geração de relatórios no Windows.
-- [ ] Validar o comportamento em pelo menos um ambiente Unix-like.
-- [ ] Executar o teste de links simbólicos em um ambiente que permita sua criação.
+- [x] Executar a suíte de testes no Windows (11 aprovados, 1 ignorado e 0 falhas).
+- [x] Executar a suíte de testes no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas).
+- [x] Analisar os resultados das suítes; nenhuma falha foi identificada.
+- [x] Executar testes manuais complementares de inventário, hashing, comparação e geração de relatórios no Windows e no Ubuntu via WSL2.
+- [x] Validar o comportamento em ambiente Linux/Unix-like (Ubuntu via WSL2).
+- [x] Executar e aprovar o teste de links simbólicos em ambiente que permite sua criação (Ubuntu via WSL2).
 
 **Fora do escopo:** arquivos ZIP, comparação estrutural de código, regras de detecção, MITRE ATT&CK, OWASP automatizado, IA, API, banco de dados e dashboard.
 
