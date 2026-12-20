@@ -8,7 +8,7 @@ from pathlib import Path
 
 from threatdiff.exceptions import ManifestError
 from threatdiff.inventory import build_inventory
-from threatdiff.models import BaselineManifest, BaselineMetadata, FileRecord
+from threatdiff.models import BaselineManifest, BaselineMetadata
 
 MANIFEST_SCHEMA_VERSION = "1.0"
 MANIFEST_ALGORITHM = "sha256"
