@@ -1,0 +1,103 @@
+# ThreatDiff — Roadmap
+
+Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os itens descrevem objetivos planejados; uma etapa só deve ser marcada como concluída depois de implementada, revisada e validada.
+
+**Estado da V0.1.0:** implementação inicial, estrutura e documentação estão disponíveis na branch. A suíte automatizada foi executada no Windows (11 aprovados, 1 ignorado e 0 falhas) e no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas). O teste de links simbólicos passou no Ubuntu. Também foram executados testes manuais complementares nos dois ambientes. A validação registrada cobre Windows e Ubuntu via WSL2; não equivale a teste em uma instalação Linux independente.
+
+## V0.1.0 — Core Diff Engine
+
+**Objetivo:** comparar duas árvores de diretórios e produzir evidências reproduzíveis de integridade.
+
+- [x] Estruturar o pacote Python e a CLI.
+- [x] Inventariar arquivos regulares recursivamente.
+- [x] Calcular hashes SHA-256 em blocos.
+- [x] Não seguir links simbólicos durante o inventário.
+- [x] Identificar arquivos adicionados, removidos, modificados e inalterados.
+- [x] Gerar resumo no terminal e relatório JSON versionado.
+- [x] Tratar falhas de leitura como falha da análise, sem apresentar inventário parcial como completo.
+- [x] Criar testes unitários e de integração iniciais.
+- [x] Documentar instalação, execução, limitações e formato do relatório.
+- [x] Executar a suíte de testes no Windows (11 aprovados, 1 ignorado e 0 falhas).
+- [x] Executar a suíte de testes no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas).
+- [x] Analisar os resultados das suítes; nenhuma falha foi identificada.
+- [x] Executar testes manuais complementares de inventário, hashing, comparação e geração de relatórios no Windows e no Ubuntu via WSL2.
+- [x] Validar o comportamento em ambiente Linux/Unix-like (Ubuntu via WSL2).
+- [x] Executar e aprovar o teste de links simbólicos em ambiente que permite sua criação (Ubuntu via WSL2).
+
+**Fora do escopo:** arquivos ZIP, comparação estrutural de código, regras de detecção, MITRE ATT&CK, OWASP automatizado, IA, API, banco de dados e dashboard.
+
+## V0.2.0 — Baseline Management
+
+- [ ] Definir esquema formal de manifesto.
+- [ ] Exportar e importar baselines.
+- [ ] Validar integridade do manifesto antes de reutilizá-lo.
+- [ ] Registrar metadados de origem fornecidos pelo operador.
+- [ ] Documentar o modelo de confiança: hash confirma igualdade de conteúdo, não legitimidade da origem.
+
+## V0.3.0 — Package Analysis
+
+- [ ] Adicionar suporte inicial a arquivos ZIP.
+- [ ] Inspecionar entradas sem executar conteúdo.
+- [ ] Impor limites configuráveis de quantidade de entradas e tamanho descompactado.
+- [ ] Rejeitar caminhos de extração inseguros (path traversal).
+- [ ] Cobrir arquivos malformados e tentativas de ZIP bomb em testes controlados.
+
+## V0.4.0 — Static Security Analysis
+
+- [ ] Definir modelo de regras determinísticas.
+- [ ] Analisar mudanças em arquivos de texto selecionados.
+- [ ] Criar achados com severidade, justificativa e evidências.
+- [ ] Diferenciar mudança, anomalia e ameaça.
+- [ ] Adicionar testes benignos e casos suspeitos controlados.
+
+## V0.5.0 — Structural Analysis
+
+- [ ] Selecionar linguagens e formatos suportados inicialmente.
+- [ ] Comparar imports, funções e estruturas relevantes.
+- [ ] Analisar alterações em dependências declaradas.
+- [ ] Preservar referências aos arquivos e trechos de origem.
+- [ ] Documentar limites por linguagem e formato.
+
+## V0.6.0 — Threat Intelligence
+
+- [ ] Criar camada de mapeamento de evidências para referências de segurança.
+- [ ] Consultar MITRE ATT&CK com contexto e referências verificáveis.
+- [ ] Relacionar achados relevantes a OWASP quando aplicável.
+- [ ] Tratar mapeamentos como hipóteses de investigação, não como vereditos automáticos.
+
+## V0.7.0 — AI Threat Analysis
+
+- [ ] Avaliar modelos locais por meio do Ollama.
+- [ ] Definir entrada e saída estruturadas para a IA.
+- [ ] Tratar todo conteúdo analisado como dado não confiável.
+- [ ] Impedir execução de comandos e código sugeridos ou encontrados pelo modelo.
+- [ ] Exibir explicações e hipóteses com vínculo às evidências.
+- [ ] Manter o motor determinístico funcional sem IA.
+
+## V0.8.0 — API e Persistência
+
+- [ ] Definir contratos de integração entre Python e Node.js.
+- [ ] Criar API local.
+- [ ] Persistir histórico e metadados em SQLite.
+- [ ] Implementar validação de entrada e tratamento de erros.
+
+## V0.9.0 — SOC Dashboard
+
+- [ ] Criar interface React.
+- [ ] Exibir resumo, diferenças e evidências.
+- [ ] Permitir consulta ao histórico.
+- [ ] Organizar resultados para triagem SOC.
+- [ ] Preparar exportação de relatórios.
+
+## V1.0.0 — Stable Release
+
+- [ ] Revisar arquitetura e segurança.
+- [ ] Completar testes unitários, integração e regressão.
+- [ ] Validar cenários benignos e suspeitos controlados.
+- [ ] Documentar limitações conhecidas e procedimentos.
+- [ ] Revisar dependências, licença e processo de distribuição.
+- [ ] Publicar a primeira versão estável somente após validação.
+
+## Critério de evolução
+
+Uma versão não deve avançar apenas porque o código foi escrito. A entrega deve ter escopo documentado, testes correspondentes, revisão de segurança proporcional à funcionalidade e limitações conhecidas registradas.
