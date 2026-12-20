@@ -52,6 +52,12 @@ def compare_inventories(
             )
         elif baseline_record is not None and candidate_record is not None:
             if baseline_record.sha256 == candidate_record.sha256:
+                if baseline_record.size_bytes != candidate_record.size_bytes:
+                    raise ComparisonError(
+                        "Baseline and candidate records have the same SHA-256 but "
+                        f"different sizes for '{relative_path}'. The baseline metadata "
+                        "may be inconsistent."
+                    )
                 unchanged += 1
             else:
                 modified += 1
