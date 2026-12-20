@@ -106,10 +106,19 @@ def _ensure_output_is_outside_inputs(
     input_directories: Sequence[Path],
 ) -> None:
     """Prevent generated JSON files from becoming comparison input."""
-    output_resolved = output.expanduser().resolve(strict=False)
+    expanded_output = output.expanduser()
+    output_resolved = expanded_output.resolve(strict=False)
+    output_lexical = expanded_output.absolute()
     for directory in input_directories:
-        source = directory.expanduser().resolve(strict=True)
-        if output_resolved == source or source in output_resolved.parents:
+        expanded_source = directory.expanduser()
+        source = expanded_source.resolve(strict=True)
+        source_lexical = expanded_source.absolute()
+        if (
+            output_resolved == source
+            or source in output_resolved.parents
+            or output_lexical == source_lexical
+            or source_lexical in output_lexical.parents
+        ):
             raise ComparisonError(
                 "The output destination must be outside all source directories."
             )
