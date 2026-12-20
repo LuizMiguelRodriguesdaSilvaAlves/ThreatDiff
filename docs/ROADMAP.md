@@ -2,7 +2,9 @@
 
 Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os itens descrevem objetivos planejados; uma etapa só deve ser marcada como concluída depois de implementada, revisada e validada.
 
-**Estado da V0.1.0:** implementação inicial, estrutura e documentação estão disponíveis na branch. A suíte automatizada foi executada no Windows (11 aprovados, 1 ignorado e 0 falhas) e no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas). O teste de links simbólicos passou no Ubuntu. Também foram executados testes manuais complementares nos dois ambientes. A validação registrada cobre Windows e Ubuntu via WSL2; não equivale a teste em uma instalação Linux independente.
+**Estado da V0.1.0:** integrada à main. A suíte automatizada foi executada no Windows (11 aprovados, 1 ignorado e 0 falhas) e no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas). O teste de links simbólicos passou no Ubuntu. Também foram executados testes manuais complementares nos dois ambientes. A validação registrada cobre Windows e Ubuntu via WSL2; não equivale a teste em uma instalação Linux independente.
+
+**Estado da V0.2.0:** implementação disponível na branch v0.2.0. A validação local da nova implementação, incluindo a suíte automatizada no Windows e no Ubuntu via WSL2 e os cenários manuais, ainda está pendente. Os itens abaixo permanecem desmarcados até a revisão e validação.
 
 ## V0.1.0 — Core Diff Engine
 
@@ -28,11 +30,19 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 
 ## V0.2.0 — Baseline Management
 
-- [ ] Definir esquema formal de manifesto.
-- [ ] Exportar e importar baselines.
-- [ ] Validar integridade do manifesto antes de reutilizá-lo.
-- [ ] Registrar metadados de origem fornecidos pelo operador.
+**Objetivo:** criar, validar e reutilizar manifestos de inventário como referências de comparação.
+
+- [ ] Definir esquema formal de manifesto em docs/manifest.schema.json.
+- [ ] Exportar baselines a partir de diretórios, incluindo metadados fornecidos pelo operador.
+- [ ] Importar e validar manifestos antes de reutilizá-los.
+- [ ] Verificar versão, algoritmo, timestamps, estrutura, hashes, tamanhos, caminhos, duplicatas e contagem de arquivos.
+- [ ] Comparar um manifesto importado com um diretório candidate.
+- [ ] Preservar a comparação tradicional entre dois diretórios.
+- [ ] Gravar manifestos e relatórios atomicamente e impedir que os arquivos de saída contaminem os inventários.
 - [ ] Documentar o modelo de confiança: hash confirma igualdade de conteúdo, não legitimidade da origem.
+- [ ] Executar testes automatizados e de regressão no Windows.
+- [ ] Executar testes automatizados e de regressão no Ubuntu via WSL2.
+- [ ] Validar manualmente criação, validação, comparação, erros e compatibilidade com a V0.1.0 nos dois ambientes.
 
 ## V0.3.0 — Package Analysis
 
