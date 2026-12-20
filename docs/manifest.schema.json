@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThreatDiff Baseline Manifest",
+  "description": "Portable inventory snapshot used as a reusable ThreatDiff baseline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool", "manifest_schema_version", "generated_at", "metadata", "inventory"],
+  "properties": {
+    "tool": {"const": "ThreatDiff"},
+    "manifest_schema_version": {"const": "1.0"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "vendor", "source"],
+      "properties": {
+        "name": {"type": ["string", "null"], "minLength": 1},
+        "version": {"type": ["string", "null"], "minLength": 1},
+        "vendor": {"type": ["string", "null"], "minLength": 1},
+        "source": {"type": ["string", "null"], "minLength": 1}
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "total_files", "files"],
+      "properties": {
+        "algorithm": {"const": "sha256"},
+        "total_files": {"type": "integer", "minimum": 0},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "size_bytes"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "size_bytes": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}
