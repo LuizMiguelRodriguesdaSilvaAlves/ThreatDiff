@@ -19,3 +19,7 @@ class ComparisonError(ThreatDiffError):
 
 class ReportError(ThreatDiffError):
     """Raised when a report cannot be written."""
+
+
+class ManifestError(ThreatDiffError):
+    """Raised when a baseline manifest cannot be created or validated."""
