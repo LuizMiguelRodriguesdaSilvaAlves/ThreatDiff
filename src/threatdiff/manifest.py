@@ -34,6 +34,12 @@ def create_manifest(
     """Create an in-memory manifest from a complete directory inventory."""
     root = Path(directory).expanduser()
     inventory = build_inventory(root)
+    for relative_path in inventory:
+        # Keep manifests portable across Windows and POSIX path semantics.
+        if "\\" in relative_path or ":" in relative_path:
+            raise ManifestError(
+                f"File path cannot be represented portably in a manifest: {relative_path!r}"
+            )
 
     metadata = BaselineMetadata(
         name=_metadata_value("name", name),
