@@ -11,6 +11,7 @@ from threatdiff.exceptions import ComparisonError, ThreatDiffError
 from threatdiff.inventory import build_inventory
 from threatdiff.manifest import create_manifest, write_manifest
 from threatdiff.manifest_loader import load_manifest
+from threatdiff.models import ComparisonResult
 from threatdiff.report import write_json_report
 
 
@@ -148,7 +149,7 @@ def _ensure_output_does_not_replace_input(output: Path, input_file: Path) -> Non
         raise ComparisonError("The report destination must not overwrite the baseline manifest.")
 
 
-def _print_comparison_summary(result, report_path: Path) -> None:
+def _print_comparison_summary(result: ComparisonResult, report_path: Path) -> None:
     summary = result.summary
     print("ThreatDiff comparison completed.")
     print(
