@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -61,6 +62,18 @@ def test_create_manifest_rejects_blank_operator_metadata(tmp_path):
 
     with pytest.raises(ManifestError):
         create_manifest(source, name="   ")
+
+
+def test_create_manifest_rejects_nonportable_paths(tmp_path):
+    if os.name == "nt":
+        pytest.skip("Windows does not allow creating this filename.")
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "stream:name.txt").write_text("content", encoding="utf-8")
+
+    with pytest.raises(ManifestError, match="represented portably"):
+        create_manifest(source)
 
 
 def test_manifest_round_trip_preserves_inventory_and_metadata(tmp_path):
