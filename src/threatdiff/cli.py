@@ -122,7 +122,10 @@ def _ensure_file_is_outside_directory(
     label: str,
 ) -> Path:
     """Ensure an input manifest is not part of the candidate inventory."""
-    resolved_file = file_path.expanduser().resolve(strict=True)
+    expanded_file = file_path.expanduser()
+    if expanded_file.is_symlink():
+        raise ComparisonError(f"The {label} cannot be a symbolic link.")
+    resolved_file = expanded_file.resolve(strict=True)
     resolved_directory = directory.expanduser().resolve(strict=True)
     if resolved_directory in resolved_file.parents or resolved_file == resolved_directory:
         raise ComparisonError(f"The {label} must be outside the candidate directory.")
