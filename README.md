@@ -11,7 +11,7 @@
 
 </div>
 
-> **Projeto em desenvolvimento.** A branch v0.1.0 contém a fundação inicial do motor de comparação. A suíte automatizada foi executada no ambiente Windows, com 11 testes aprovados, 1 ignorado por limitação de privilégios e nenhuma falha. A validação multiplataforma ainda está pendente.
+> **Projeto em desenvolvimento.** A branch v0.1.0 contém a fundação inicial do motor de comparação. A suíte automatizada foi validada no Windows e no Ubuntu via WSL2, sem falhas. No Windows, 11 testes foram aprovados e 1 foi ignorado por limitação de privilégios; no Ubuntu, os 12 testes foram aprovados, incluindo o teste de links simbólicos.
 
 ## 1. Visão geral
 
@@ -153,7 +153,7 @@ Também será possível executar a CLI pelo módulo Python:
 python -m threatdiff compare --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/comparison.json
 ```
 
-O diretório de saída do relatório deve ficar fora das duas árvores comparadas. A implementação ignora links simbólicos durante o inventário, sem segui-los. Esse comportamento ainda precisa de validação prática em um ambiente que permita criar links simbólicos. As raízes de comparação não podem ser iguais nem estar aninhadas.
+O diretório de saída do relatório deve ficar fora das duas árvores comparadas. A implementação ignora links simbólicos durante o inventário, sem segui-los; esse comportamento foi validado pela suíte automatizada no Ubuntu. As raízes de comparação não podem ser iguais nem estar aninhadas.
 
 ## 9. Formato do relatório
 
@@ -204,22 +204,20 @@ Execute a suíte com:
 python -m pytest -v
 ```
 
-### Resultado da validação local
+### Resultado da validação multiplataforma
 
-A suíte foi executada no ambiente Windows com Python 3.14.7 e pytest 9.2.0.
+A suíte automatizada foi executada nos dois ambientes abaixo:
 
-| Resultado | Quantidade |
-|---|---:|
-| Aprovados | 11 |
-| Ignorados | 1 |
-| Falhas | 0 |
-| Total | 12 |
+| Ambiente | Python | pytest | Aprovados | Ignorados | Falhas | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows | 3.14.7 | 9.2.0 | 11 | 1 | 0 | 12 |
+| Ubuntu via WSL2 | 3.14.4 | 9.2.0 | 12 | 0 | 0 | 12 |
 
-O teste ignorado verifica o tratamento de links simbólicos. Ele não foi executado porque o ambiente Windows utilizado não permitiu sua criação sem privilégios adicionais.
+No Windows, o teste de links simbólicos foi ignorado porque o ambiente utilizado não permitiu sua criação sem privilégios adicionais. No Ubuntu via WSL2, esse mesmo teste foi executado e aprovado.
 
-Também foram realizados testes manuais complementares de inventário recursivo e vazio, classificação de alterações, hashing de arquivos grandes, integridade do relatório e tratamento de falhas simuladas de escrita.
+Além da suíte automatizada, foram realizados testes manuais no Windows e no Ubuntu. No Ubuntu, foram verificados: comparação de arquivos inalterados, adicionados, modificados e removidos; relatório JSON e seu schema; rejeição de diretório de saída dentro das árvores comparadas; tratamento de diretório inexistente; preservação de relatório válido após falhas; diretórios vazios e idênticos; arquivo com caminho alterado (reportado como remoção e adição); ordenação determinística dos resultados; e integridade do repositório após os testes.
 
-**Estado nesta branch:** validação automatizada local concluída sem falhas. A revisão em ambiente Linux/Unix-like e a validação prática de links simbólicos permanecem pendentes.
+**Estado nesta branch:** a validação automatizada e os cenários manuais previstos para a V0.1.0 foram executados nos ambientes Windows e Ubuntu via WSL2, sem falhas. O teste de links simbólicos passou no Ubuntu. O ambiente Linux foi executado por WSL2 no Windows, não em hardware ou instalação Linux independente. Esta validação não representa uma publicação ou release estável; a primeira release pública permanece planejada para a V1.0.0.
 
 ## 11. Roadmap
 
