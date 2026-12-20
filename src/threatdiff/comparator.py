@@ -1,57 +1,21 @@
-"""Directory comparison engine."""
+"""Inventory and directory comparison engine."""
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from threatdiff.exceptions import ComparisonError
 from threatdiff.inventory import build_inventory
-from threatdiff.models import ComparisonResult, ComparisonSummary, FileChange
+from threatdiff.models import ComparisonResult, ComparisonSummary, FileChange, FileRecord
 
 
-def _validate_roots(
-    baseline: str | Path,
-    candidate: str | Path,
-) -> tuple[Path, Path]:
-    baseline_path = Path(baseline).expanduser()
-    candidate_path = Path(candidate).expanduser()
-
-    if baseline_path.is_symlink() or candidate_path.is_symlink():
-        raise ComparisonError("Baseline and candidate roots cannot be symbolic links.")
-
-    try:
-        baseline_path = baseline_path.resolve(strict=True)
-        candidate_path = candidate_path.resolve(strict=True)
-    except OSError as exc:
-        raise ComparisonError(f"Unable to resolve comparison directories: {exc}") from exc
-
-    if not baseline_path.is_dir() or not candidate_path.is_dir():
-        raise ComparisonError("Baseline and candidate must both be existing directories.")
-
-    if (
-        baseline_path == candidate_path
-        or baseline_path in candidate_path.parents
-        or candidate_path in baseline_path.parents
-    ):
-        raise ComparisonError(
-            "Baseline and candidate directories must not be equal or nested."
-        )
-
-    return baseline_path, candidate_path
-
-
-def compare_directories(
-    baseline: str | Path,
-    candidate: str | Path,
+def compare_inventories(
+    baseline_inventory: Mapping[str, FileRecord],
+    candidate_inventory: Mapping[str, FileRecord],
+    *,
+    baseline_name: str,
+    candidate_name: str,
 ) -> ComparisonResult:
-    """Compare two directory trees using relative paths and SHA-256 hashes.
-
-    Only changed files are included in changes. Unchanged files are
-    represented by the summary count to keep reports compact.
-    """
-    baseline_path, candidate_path = _validate_roots(baseline, candidate)
-
-    baseline_inventory = build_inventory(baseline_path)
-    candidate_inventory = build_inventory(candidate_path)
-
+    """Compare two inventories independently of how either inventory was created."""
     baseline_paths = set(baseline_inventory)
     candidate_paths = set(candidate_inventory)
 
@@ -103,8 +67,8 @@ def compare_directories(
                 )
 
     return ComparisonResult(
-        baseline_name=baseline_path.name,
-        candidate_name=candidate_path.name,
+        baseline_name=baseline_name,
+        candidate_name=candidate_name,
         summary=ComparisonSummary(
             added=added,
             removed=removed,
@@ -112,4 +76,56 @@ def compare_directories(
             unchanged=unchanged,
         ),
         changes=tuple(changes),
+    )
+
+
+def _validate_roots(
+    baseline: str | Path,
+    candidate: str | Path,
+) -> tuple[Path, Path]:
+    baseline_path = Path(baseline).expanduser()
+    candidate_path = Path(candidate).expanduser()
+
+    if baseline_path.is_symlink() or candidate_path.is_symlink():
+        raise ComparisonError("Baseline and candidate roots cannot be symbolic links.")
+
+    try:
+        baseline_path = baseline_path.resolve(strict=True)
+        candidate_path = candidate_path.resolve(strict=True)
+    except OSError as exc:
+        raise ComparisonError(f"Unable to resolve comparison directories: {exc}") from exc
+
+    if not baseline_path.is_dir() or not candidate_path.is_dir():
+        raise ComparisonError("Baseline and candidate must both be existing directories.")
+
+    if (
+        baseline_path == candidate_path
+        or baseline_path in candidate_path.parents
+        or candidate_path in baseline_path.parents
+    ):
+        raise ComparisonError(
+            "Baseline and candidate directories must not be equal or nested."
+        )
+
+    return baseline_path, candidate_path
+
+
+def compare_directories(
+    baseline: str | Path,
+    candidate: str | Path,
+) -> ComparisonResult:
+    """Compare two directory trees using relative paths and SHA-256 hashes.
+
+    Only changed files are included in changes. Unchanged files are
+    represented by the summary count to keep reports compact.
+    """
+    baseline_path, candidate_path = _validate_roots(baseline, candidate)
+    baseline_inventory = build_inventory(baseline_path)
+    candidate_inventory = build_inventory(candidate_path)
+
+    return compare_inventories(
+        baseline_inventory,
+        candidate_inventory,
+        baseline_name=baseline_path.name,
+        candidate_name=candidate_path.name,
     )
