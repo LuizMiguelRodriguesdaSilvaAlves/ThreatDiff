@@ -6,15 +6,18 @@ from pathlib import Path
 from typing import Sequence
 
 from threatdiff import __version__
-from threatdiff.comparator import compare_directories
+from threatdiff.comparator import compare_directories, compare_inventories
 from threatdiff.exceptions import ComparisonError, ThreatDiffError
+from threatdiff.inventory import build_inventory
+from threatdiff.manifest import create_manifest, write_manifest
+from threatdiff.manifest_loader import load_manifest
 from threatdiff.report import write_json_report
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="threatdiff",
-        description="Compare two software directory versions using SHA-256.",
+        description="Compare software versions and manage reusable SHA-256 baselines.",
     )
     parser.add_argument(
         "--version",
@@ -23,15 +26,65 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
-    compare_parser = subparsers.add_parser(
-        "compare",
-        help="compare a baseline directory with a candidate directory",
+
+    baseline_parser = subparsers.add_parser(
+        "baseline",
+        help="create or validate a reusable baseline manifest",
     )
-    compare_parser.add_argument(
-        "--baseline",
+    baseline_subparsers = baseline_parser.add_subparsers(
+        dest="baseline_command",
+        required=True,
+    )
+
+    create_parser = baseline_subparsers.add_parser(
+        "create",
+        help="create a manifest from a directory",
+    )
+    create_parser.add_argument(
+        "--source",
         required=True,
         type=Path,
+        help="directory containing the baseline version",
+    )
+    create_parser.add_argument(
+        "--output",
+        required=True,
+        type=Path,
+        help="destination JSON manifest (must be outside the source directory)",
+    )
+    create_parser.add_argument("--name", help="operator-provided software or baseline name")
+    create_parser.add_argument("--version", help="operator-provided software version")
+    create_parser.add_argument("--vendor", help="operator-provided vendor name")
+    create_parser.add_argument(
+        "--origin",
+        help="operator-provided origin or provenance note; not independently verified",
+    )
+
+    validate_parser = baseline_subparsers.add_parser(
+        "validate",
+        help="validate the structure and consistency of a manifest",
+    )
+    validate_parser.add_argument(
+        "--manifest",
+        required=True,
+        type=Path,
+        help="manifest JSON file to validate",
+    )
+
+    compare_parser = subparsers.add_parser(
+        "compare",
+        help="compare a baseline directory or manifest with a candidate directory",
+    )
+    baseline_group = compare_parser.add_mutually_exclusive_group(required=True)
+    baseline_group.add_argument(
+        "--baseline",
+        type=Path,
         help="directory containing the known baseline version",
+    )
+    baseline_group.add_argument(
+        "--baseline-manifest",
+        type=Path,
+        help="previously exported baseline manifest",
     )
     compare_parser.add_argument(
         "--candidate",
@@ -48,21 +101,54 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _ensure_report_is_outside_inputs(
+def _ensure_output_is_outside_inputs(
     output: Path,
-    baseline: Path,
-    candidate: Path,
+    input_directories: Sequence[Path],
 ) -> None:
-    """Prevent the generated report from becoming input to a later comparison."""
+    """Prevent generated JSON files from becoming comparison input."""
     output_resolved = output.expanduser().resolve(strict=False)
-    for source in (
-        baseline.expanduser().resolve(strict=True),
-        candidate.expanduser().resolve(strict=True),
-    ):
+    for directory in input_directories:
+        source = directory.expanduser().resolve(strict=True)
         if output_resolved == source or source in output_resolved.parents:
             raise ComparisonError(
-                "The report destination must be outside the baseline and candidate directories."
+                "The output destination must be outside all source directories."
             )
+
+
+def _ensure_file_is_outside_directory(
+    file_path: Path,
+    directory: Path,
+    *,
+    label: str,
+) -> Path:
+    """Ensure an input manifest is not part of the candidate inventory."""
+    resolved_file = file_path.expanduser().resolve(strict=True)
+    resolved_directory = directory.expanduser().resolve(strict=True)
+    if resolved_directory in resolved_file.parents or resolved_file == resolved_directory:
+        raise ComparisonError(f"The {label} must be outside the candidate directory.")
+    return resolved_file
+
+
+def _ensure_output_does_not_replace_input(output: Path, input_file: Path) -> None:
+    output_resolved = output.expanduser().resolve(strict=False)
+    input_resolved = input_file.expanduser().resolve(strict=True)
+    if output_resolved == input_resolved:
+        raise ComparisonError("The report destination must not overwrite the baseline manifest.")
+
+
+def _print_comparison_summary(result, report_path: Path) -> None:
+    summary = result.summary
+    print("ThreatDiff comparison completed.")
+    print(
+        "Files: "
+        f"{summary.total} total | "
+        f"{summary.unchanged} unchanged | "
+        f"{summary.added} added | "
+        f"{summary.modified} modified | "
+        f"{summary.removed} removed"
+    )
+    print(f"JSON report: {report_path}")
+    print("Note: differences are observations, not automatic malware verdicts.")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -71,27 +157,60 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        if args.command == "compare":
-            _ensure_report_is_outside_inputs(
-                args.output,
-                args.baseline,
-                args.candidate,
+        if args.command == "baseline" and args.baseline_command == "create":
+            _ensure_output_is_outside_inputs(args.output, [args.source])
+            manifest = create_manifest(
+                args.source,
+                name=args.name,
+                version=args.version,
+                vendor=args.vendor,
+                source=args.origin,
             )
-            result = compare_directories(args.baseline, args.candidate)
-            report_path = write_json_report(result, args.output)
+            manifest_path = write_manifest(manifest, args.output)
+            print("ThreatDiff baseline manifest created.")
+            print(f"Files: {manifest.total_files}")
+            print(f"Manifest: {manifest_path}")
+            print("Note: operator-provided origin metadata is not independently verified.")
+            return 0
 
-            summary = result.summary
-            print("ThreatDiff comparison completed.")
-            print(
-                "Files: "
-                f"{summary.total} total | "
-                f"{summary.unchanged} unchanged | "
-                f"{summary.added} added | "
-                f"{summary.modified} modified | "
-                f"{summary.removed} removed"
-            )
-            print(f"JSON report: {report_path}")
-            print("Note: differences are observations, not automatic malware verdicts.")
+        if args.command == "baseline" and args.baseline_command == "validate":
+            manifest = load_manifest(args.manifest)
+            print("ThreatDiff baseline manifest is structurally valid.")
+            print(f"Schema: {manifest.manifest_schema_version}")
+            print(f"Files: {manifest.total_files}")
+            print("Note: structural validation does not authenticate the manifest's origin.")
+            return 0
+
+        if args.command == "compare":
+            if args.baseline is not None:
+                _ensure_output_is_outside_inputs(
+                    args.output,
+                    [args.baseline, args.candidate],
+                )
+                result = compare_directories(args.baseline, args.candidate)
+            else:
+                manifest_path = _ensure_file_is_outside_directory(
+                    args.baseline_manifest,
+                    args.candidate,
+                    label="baseline manifest",
+                )
+                _ensure_output_is_outside_inputs(args.output, [args.candidate])
+                _ensure_output_does_not_replace_input(args.output, manifest_path)
+
+                manifest = load_manifest(manifest_path)
+                candidate_inventory = build_inventory(args.candidate)
+                baseline_inventory = {
+                    record.path: record for record in manifest.files
+                }
+                result = compare_inventories(
+                    baseline_inventory,
+                    candidate_inventory,
+                    baseline_name=manifest.metadata.name or manifest_path.stem,
+                    candidate_name=args.candidate.expanduser().resolve(strict=True).name,
+                )
+
+            report_path = write_json_report(result, args.output)
+            _print_comparison_summary(result, report_path)
             return 0
 
         parser.error("Unsupported command.")
