@@ -3,7 +3,7 @@
 import json
 import re
 import stat
-from datetime import datetime, timezone
+from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -45,7 +45,7 @@ def _validate_timestamp(value: Any) -> str:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
         raise ManifestError("'generated_at' must be a valid ISO 8601 timestamp.") from exc
-    if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0):
         raise ManifestError("'generated_at' must include a UTC timezone.")
     return value
 
