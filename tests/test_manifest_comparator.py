@@ -1,4 +1,8 @@
+import pytest
+
 from threatdiff.comparator import compare_inventories
+from threatdiff.exceptions import ComparisonError
+from threatdiff.models import FileRecord
 from threatdiff.inventory import build_inventory
 from threatdiff.manifest import create_manifest
 
@@ -44,11 +48,6 @@ def test_compare_manifest_inventory_with_candidate_inventory(tmp_path):
 
 
 def test_compare_inventories_rejects_same_digest_with_different_sizes():
-    import pytest
-
-    from threatdiff.exceptions import ComparisonError
-    from threatdiff.models import FileRecord
-
     digest = "a" * 64
     baseline = {
         "sample.bin": FileRecord(
