@@ -148,14 +148,14 @@ Crie e ative um ambiente virtual:
 
 **Windows PowerShell**
 
-    py -3.11 -m venv .venv
+    py -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
 
 **Linux / macOS**
 
-    python3.11 -m venv .venv
+    python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
