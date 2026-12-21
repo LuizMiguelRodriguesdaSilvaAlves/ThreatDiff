@@ -52,10 +52,32 @@ class ComparisonSummary:
 
 @dataclass(frozen=True, slots=True)
 class ComparisonResult:
-    """Complete result of comparing two directory trees."""
+    """Complete result of comparing two directory trees or inventories."""
 
     baseline_name: str
     candidate_name: str
     summary: ComparisonSummary
     changes: tuple[FileChange, ...]
     complete: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class BaselineMetadata:
+    """Operator-provided context for a baseline manifest."""
+
+    name: str | None = None
+    version: str | None = None
+    vendor: str | None = None
+    source: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BaselineManifest:
+    """Validated, portable snapshot of a baseline file inventory."""
+
+    manifest_schema_version: str
+    generated_at: str
+    metadata: BaselineMetadata
+    algorithm: str
+    total_files: int
+    files: tuple[FileRecord, ...]
