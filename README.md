@@ -11,7 +11,7 @@
 
 </div>
 
-> **Projeto em desenvolvimento.** A V0.1.0 está integrada à main e foi validada no Windows e no Ubuntu via WSL2. A V0.2.0 está em desenvolvimento na branch v0.2.0; sua validação local ainda está pendente.
+> **Projeto em desenvolvimento.** A V0.1.0 está integrada à main. A implementação da V0.2.0 foi validada no Windows e no Ubuntu via WSL2; sua integração à main aguarda revisão do Pull Request.
 
 ## 1. Visão geral
 
@@ -57,7 +57,7 @@ Princípios de análise:
 | Versão | Entrega | Estado |
 |---|---|---|
 | V0.1.0 | Core Diff Engine: inventário, SHA-256, comparação de pastas e relatório JSON | Integrada e validada |
-| V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Implementada na branch; validação pendente |
+| V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Validada nos dois ambientes; aguardando merge |
 | V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Planejada |
 | V0.4.0 | Static Security Analysis: regras determinísticas | Planejada |
 | V0.5.0 | Structural Analysis: funções, imports e dependências | Planejada |
@@ -233,7 +233,16 @@ Execute a suíte automatizada com:
 
     python -m pytest -v
 
-A V0.1.0 foi validada no Windows e no Ubuntu via WSL2. A implementação da V0.2.0 inclui novos testes de manifestos, validação, comparação e CLI, mas ainda aguarda execução e revisão local nos dois ambientes antes da integração à main.
+A V0.1.0 e a V0.2.0 foram validadas no Windows e no Ubuntu via WSL2. Na V0.2.0, a suíte automatizada apresentou os seguintes resultados:
+
+| Ambiente | Python | pytest | Aprovados | Ignorados | Falhas |
+|---|---:|---:|---:|---:|---:|
+| Windows | 3.14.7 | 9.2.0 | 42 | 2 | 0 |
+| Ubuntu via WSL2 | 3.14.4 | 9.2.0 | 44 | 0 | 0 |
+
+No Windows, os testes de links simbólicos e de criação de nomes contendo `:` foram ignorados por limitações do ambiente. Ambos passaram no Ubuntu via WSL2. Os testes manuais de criação e validação de manifesto, comparação tradicional, comparação por manifesto sem a pasta original, JSON corrompido, Path Traversal e proteção dos diretórios de entrada foram aprovados nos dois ambientes. No Windows, o teste de Path Traversal foi repetido com JSON UTF-8 sem BOM para garantir que a rejeição ocorreu pela validação do caminho.
+
+A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente. A integração da V0.2.0 à `main` aguarda revisão do Pull Request.
 
 ## 11. Estrutura do projeto
 
