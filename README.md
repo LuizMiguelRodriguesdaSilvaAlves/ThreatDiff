@@ -4,20 +4,20 @@
 
 **Análise defensiva de diferenças entre versões de software**
 
-![Status](https://img.shields.io/badge/status-V0.2.0%20W.I.P.-orange)
+![Status](https://img.shields.io/badge/status-V0.3.0%20W.I.P.-orange)
 ![Foco](https://img.shields.io/badge/foco-Blue%20Team%20%7C%20SOC-blue)
 ![Linguagem](https://img.shields.io/badge/linguagem-Python-blue)
 ![Idioma](https://img.shields.io/badge/idioma-Portugu%C3%AAs-green)
 
 </div>
 
-> **Projeto em desenvolvimento.** A V0.1.0 está integrada à main. A implementação da V0.2.0 foi validada no Windows e no Ubuntu via WSL2; sua integração à main aguarda revisão do Pull Request.
+> **Projeto em desenvolvimento.** A V0.1.0 e a V0.2.0 estão integradas à main e validadas. A implementação da V0.3.0 está preparada na branch v0.3.0; sua validação local permanece pendente.
 
 ## 1. Visão geral
 
 O **ThreatDiff** é uma ferramenta defensiva para comparar versões de software e identificar alterações que possam merecer investigação de segurança.
 
-A ferramenta compara uma versão de referência (**baseline**) com uma versão posterior (**candidate**) para descobrir o que foi adicionado, removido ou modificado. A V0.1.0 implementa comparação de diretórios. A V0.2.0 adiciona manifestos JSON reutilizáveis, permitindo armazenar um inventário de referência e compará-lo com versões futuras sem manter a pasta original disponível.
+A ferramenta compara uma versão de referência (**baseline**) com uma versão posterior (**candidate**) para descobrir o que foi adicionado, removido ou modificado. A V0.1.0 implementa comparação de diretórios. A V0.2.0 adiciona manifestos JSON reutilizáveis, permitindo armazenar um inventário de referência e compará-lo com versões futuras sem manter a pasta original disponível. A V0.3.0 adiciona inspeção somente leitura de pacotes ZIP, com hashes dos arquivos internos e limites de segurança configuráveis.
 
 O ThreatDiff **não classifica automaticamente toda alteração como maliciosa**. Seu propósito é apresentar diferenças, evidências e contexto técnico para apoiar a investigação humana.
 
@@ -36,6 +36,7 @@ A comparação entre versões não substitui controles de segurança de CI/CD, a
 - Comparar versões de software por meio de inventários de arquivos e hashes criptográficos.
 - Identificar arquivos adicionados, removidos, modificados e inalterados.
 - Exportar e reutilizar manifestos de baseline.
+- Inspecionar pacotes ZIP sem extrair ou executar seu conteúdo.
 - Investigar futuramente alterações estruturais em código, funções, imports e dependências.
 - Aplicar verificações estáticas e regras determinísticas.
 - Organizar evidências técnicas e explicações rastreáveis.
@@ -57,8 +58,8 @@ Princípios de análise:
 | Versão | Entrega | Estado |
 |---|---|---|
 | V0.1.0 | Core Diff Engine: inventário, SHA-256, comparação de pastas e relatório JSON | Integrada e validada |
-| V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Validada nos dois ambientes; aguardando merge |
-| V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Planejada |
+| V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Integrada e validada |
+| V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Implementação preparada; validação pendente |
 | V0.4.0 | Static Security Analysis: regras determinísticas | Planejada |
 | V0.5.0 | Structural Analysis: funções, imports e dependências | Planejada |
 | V0.6.0 | Threat Intelligence: contextualização MITRE ATT&CK e OWASP | Planejada |
@@ -140,7 +141,41 @@ A validação confirma a estrutura e a consistência interna do manifesto, mas *
 
 A confiança na baseline depende da procedência da versão de referência e da proteção externa do manifesto. Não há assinatura digital nesta versão.
 
-## 7. Instalação
+## 7. V0.3.0 — Package Analysis
+
+A V0.3.0 adiciona inspeção inicial de arquivos ZIP. O comando lê o diretório central, valida os caminhos internos e calcula SHA-256 de cada arquivo regular por fluxo de leitura. **Nenhum conteúdo é extraído para o sistema de arquivos ou executado.**
+
+### Funcionalidades e limites
+
+- Lista arquivos e diretórios presentes no ZIP.
+- Calcula SHA-256 e tamanho descompactado de cada arquivo.
+- Registra o método de compressão e o tamanho comprimido.
+- Rejeita caminhos absolutos, segmentos ponto e ponto-ponto, separadores invertidos, sintaxe de drive/streams e caminhos duplicados ou conflitantes.
+- Rejeita links simbólicos, entradas especiais, entradas criptografadas e métodos de compressão não suportados.
+- Verifica o limite de quantidade de entradas, incluindo diretórios.
+- Verifica o limite de tamanho descompactado declarado antes da leitura e confirma o total real durante a leitura em blocos.
+- Gera relatório JSON próprio, gravado atomicamente.
+
+Limites padrão:
+
+| Limite | Padrão |
+|---|---:|
+| Quantidade máxima de entradas | 10.000 |
+| Tamanho descompactado máximo | 1.073.741.824 bytes (1 GiB) |
+
+### Inspecionar um pacote
+
+    threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json
+
+Os limites podem ser ajustados em bytes e quantidade de entradas:
+
+    threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json --max-entries 5000 --max-uncompressed-size 536870912
+
+O limite de quantidade conta arquivos e diretórios. O limite de tamanho descompactado soma apenas o conteúdo de arquivos regulares. O valor zero é permitido para inspecionar um ZIP vazio ou um pacote sem payload de arquivos.
+
+O relatório inclui metadados do arquivo ZIP, limites aplicados, resumo e entradas ordenadas. Arquivos recebem SHA-256; diretórios são listados sem hash. A inspeção não atesta a legitimidade ou segurança do pacote. A validação do número de entradas acontece depois que a biblioteca padrão interpreta o diretório central do ZIP, portanto esse limite não substitui controles externos de tamanho de arquivo e isolamento.
+
+## 8. Instalação
 
 Requisitos: Python 3.11 ou superior.
 
@@ -160,7 +195,7 @@ Crie e ative um ambiente virtual:
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
 
-## 8. Utilização
+## 9. Utilização
 
 ### Criar um manifesto de baseline
 
@@ -190,44 +225,13 @@ Também é possível executar pelo módulo Python:
 
     python -m threatdiff compare --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/comparison.json
 
-## 9. Formato do relatório
+## 10. Formato dos relatórios
 
 O relatório JSON de comparação continua usando schema_version 1.0. O campo changes lista apenas arquivos adicionados, removidos ou modificados; a quantidade de arquivos inalterados aparece no resumo.
 
-Exemplo ilustrativo:
+A inspeção de pacotes usa package_report_schema_version 1.0. O relatório contém metadados do ZIP, limites aplicados, resumo e entradas ordenadas. Cada arquivo possui hash SHA-256, tamanho descompactado, tamanho comprimido e método de compressão. Diretórios são listados com hash e compressão nulos.
 
-    {
-      "tool": "ThreatDiff",
-      "schema_version": "1.0",
-      "generated_at": "2026-12-20T12:00:00Z",
-      "baseline": {
-        "name": "v1.0"
-      },
-      "candidate": {
-        "name": "v1.1"
-      },
-      "complete": true,
-      "summary": {
-        "added": 1,
-        "removed": 1,
-        "modified": 1,
-        "unchanged": 142
-      },
-      "changes": [
-        {
-          "path": "bin/updated.dll",
-          "status": "modified",
-          "baseline_sha256": "hash-anterior",
-          "candidate_sha256": "hash-atual",
-          "baseline_size_bytes": 1200,
-          "candidate_size_bytes": 1280
-        }
-      ]
-    }
-
-Os valores acima são fictícios. Caminhos absolutos locais não são incluídos no relatório.
-
-## 10. Testes
+## 11. Testes
 
 Execute a suíte automatizada com:
 
@@ -240,11 +244,11 @@ A V0.1.0 e a V0.2.0 foram validadas no Windows e no Ubuntu via WSL2. Na V0.2.0, 
 | Windows | 3.14.7 | 9.2.0 | 42 | 2 | 0 |
 | Ubuntu via WSL2 | 3.14.4 | 9.2.0 | 44 | 0 | 0 |
 
-No Windows, os testes de links simbólicos e de criação de nomes contendo `:` foram ignorados por limitações do ambiente. Ambos passaram no Ubuntu via WSL2. Os testes manuais de criação e validação de manifesto, comparação tradicional, comparação por manifesto sem a pasta original, JSON corrompido, Path Traversal e proteção dos diretórios de entrada foram aprovados nos dois ambientes. No Windows, o teste de Path Traversal foi repetido com JSON UTF-8 sem BOM para garantir que a rejeição ocorreu pela validação do caminho.
+No Windows, os testes de links simbólicos e de criação de nomes contendo dois-pontos foram ignorados por limitações do ambiente. Ambos passaram no Ubuntu via WSL2. Os testes manuais de criação e validação de manifesto, comparação tradicional, comparação por manifesto sem a pasta original, JSON corrompido, Path Traversal e proteção dos diretórios de entrada foram aprovados nos dois ambientes. No Windows, o teste de Path Traversal foi repetido com JSON UTF-8 sem BOM para garantir que a rejeição ocorreu pela validação do caminho.
 
-A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente. A integração da V0.2.0 à `main` aguarda revisão do Pull Request.
+A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente. A implementação da V0.3.0 está na branch v0.3.0 e aguarda execução da suíte automatizada e dos testes manuais pelo operador.
 
-## 11. Estrutura do projeto
+## 12. Estrutura do projeto
 
     ThreatDiff/
     ├── README.md
@@ -265,16 +269,20 @@ A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação
     │       ├── manifest.py
     │       ├── manifest_loader.py
     │       ├── models.py
-    │       └── report.py
+    │       ├── package_report.py
+    │       ├── report.py
+    │       └── zip_inventory.py
     └── tests/
         ├── test_cli.py
         ├── test_comparator.py
         ├── test_hashing.py
         ├── test_inventory.py
         ├── test_manifest.py
-        └── test_manifest_comparator.py
+        ├── test_manifest_comparator.py
+        ├── test_package.py
+        └── test_package_cli.py
 
-## 12. Uso responsável
+## 13. Uso responsável
 
 O ThreatDiff é concebido para fins defensivos, educacionais e de pesquisa em segurança da informação. Analise somente softwares, atualizações e amostras que você tenha autorização para examinar. Arquivos suspeitos devem ser tratados em ambientes controlados e isolados.
 

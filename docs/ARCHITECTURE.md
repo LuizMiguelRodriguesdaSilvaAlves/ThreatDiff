@@ -8,6 +8,7 @@ A arquitetura evolui em etapas:
 
 - **V0.1.0:** comparação local entre duas árvores de diretórios.
 - **V0.2.0:** criação, validação, exportação, importação e reutilização de manifestos de baseline.
+- **V0.3.0:** inspeção somente leitura de arquivos ZIP, com limites configuráveis e validação de caminhos internos.
 
 ## 2. Fluxo da V0.1.0
 
@@ -42,21 +43,47 @@ A arquitetura evolui em etapas:
 4. A mesma lógica determinística classifica as diferenças.
 5. O relatório JSON existente é gerado sem alteração de esquema.
 
-## 4. Módulos
+## 4. Fluxo da V0.3.0
+
+### Inspecionar um pacote ZIP
+
+1. O operador informa o arquivo ZIP, o destino do relatório e os limites máximos de entradas e bytes descompactados.
+2. A CLI rejeita raízes simbólicas e impede que o relatório sobrescreva o próprio arquivo ZIP.
+3. A biblioteca padrão interpreta o diretório central e a ferramenta conta todas as entradas, incluindo diretórios.
+4. Cada caminho é validado como relativo e normalizado, usando separadores POSIX. Caminhos absolutos, segmentos vazios, ponto e ponto-ponto, separadores invertidos, sintaxe de drive/streams, duplicatas e conflitos arquivo/diretório são rejeitados.
+5. Links simbólicos, arquivos especiais, entradas criptografadas e métodos de compressão não suportados são rejeitados.
+6. O tamanho descompactado declarado é somado e comparado ao limite antes da leitura dos dados.
+7. Cada arquivo regular é lido em blocos, sem ser extraído; o SHA-256 e o tamanho real são calculados. O limite é conferido novamente durante a leitura, e a biblioteca verifica o CRC da entrada ao atingir seu fim.
+8. O relatório JSON versionado é gravado atomicamente.
+
+### Limites e semântica
+
+- Padrão: no máximo 10.000 entradas e 1.073.741.824 bytes (1 GiB) de conteúdo descompactado.
+- A quantidade de entradas inclui arquivos e diretórios explícitos presentes no ZIP.
+- O limite de tamanho soma apenas o conteúdo dos arquivos regulares; diretórios não contribuem para esse total.
+- Os limites podem ser reduzidos ou ampliados no comando package inspect; valores zero são permitidos. Valores negativos e booleanos são inválidos na API Python.
+- O total declarado é verificado antes da descompressão. O total real também é contado em blocos, reduzindo dependência de metadados não confiáveis.
+- O limite de entradas é aplicado depois que zipfile interpreta o diretório central. Ele limita a análise das entradas, mas não impede que a própria biblioteca leia metadados do diretório central.
+- O fluxo não escreve conteúdo do ZIP no disco e nunca executa scripts, binários ou comandos encontrados.
+- Diretórios são relatados sem hash; arquivos regulares incluem SHA-256, tamanho e método de compressão.
+
+## 5. Módulos
 
 | Módulo | Responsabilidade |
 |---|---|
 | cli.py | Argumentos e apresentação do resultado |
 | inventory.py | Descoberta recursiva de arquivos |
 | hashing.py | Hash SHA-256 em blocos |
+| zip_inventory.py | Validação de entradas ZIP, limites e hashes dos membros |
 | comparator.py | Comparação reutilizável de inventários e diretórios |
 | models.py | Modelos imutáveis de dados, resultados e manifestos |
 | manifest.py | Criação, serialização e gravação atômica de manifestos |
 | manifest_loader.py | Leitura e validação estrutural de manifestos |
-| report.py | Serialização e gravação atômica do relatório JSON |
+| package_report.py | Serialização e gravação atômica do relatório de pacote |
+| report.py | Serialização e gravação atômica do relatório de comparação JSON |
 | exceptions.py | Exceções esperadas do domínio |
 
-## 5. Esquema do manifesto
+## 6. Esquema do manifesto
 
 O esquema formal está em docs/manifest.schema.json. A versão inicial usa manifest_schema_version igual a 1.0.
 
@@ -70,32 +97,33 @@ Estrutura conceitual:
 - inventory.total_files: quantidade de registros.
 - inventory.files: lista ordenada por caminho relativo POSIX; cada registro contém path, sha256 e size_bytes.
 
-O carregador também aplica regras que complementam o JSON Schema: rejeita chaves JSON duplicadas, caminhos absolutos, segmentos . ou .., separadores invertidos, sintaxe de drive/stream do Windows, caminhos duplicados ou fora de ordem, hashes malformados, tamanhos negativos e divergência na contagem de arquivos. Campos desconhecidos são rejeitados para evitar interpretação silenciosa de dados incompatíveis.
+O carregador também aplica regras que complementam o JSON Schema: rejeita chaves JSON duplicadas, caminhos absolutos, segmentos ponto ou ponto-ponto, separadores invertidos, sintaxe de drive/stream do Windows, caminhos duplicados ou fora de ordem, hashes malformados, tamanhos negativos e divergência na contagem de arquivos. Campos desconhecidos são rejeitados para evitar interpretação silenciosa de dados incompatíveis.
 
 A validação é estrutural e de consistência interna. Ela não recalcula os hashes sem os arquivos de origem e não autentica o criador ou a procedência do manifesto.
 
-## 6. Decisões e limites
+## 7. Decisões e limites
 
 - O runtime não possui dependências de terceiros.
 - Python 3.11 ou superior é necessário.
 - A comparação é baseada em conteúdo, não em data de modificação.
 - Caminhos no inventário e nos relatórios usam separadores /.
-- Links simbólicos e arquivos que não sejam regulares são ignorados no inventário; raízes simbólicas são rejeitadas.
+- Links simbólicos e arquivos que não sejam regulares são ignorados no inventário de diretórios; raízes simbólicas são rejeitadas.
 - Diretórios baseline e candidate da comparação tradicional não podem ser iguais nem um estar dentro do outro.
 - Qualquer erro de inventário ou hashing interrompe a comparação. Não é produzido um relatório completo com inventário parcial.
-- O relatório lista somente arquivos alterados; a quantidade de arquivos inalterados permanece no resumo.
+- O relatório de comparação lista somente arquivos alterados; a quantidade de arquivos inalterados permanece no resumo.
 - O relatório registra apenas os nomes das raízes, evitando expor caminhos absolutos locais.
 - Manifestos e relatórios são gravados atomicamente.
-- O destino do manifesto deve ficar fora da árvore de origem; o manifesto usado na comparação deve ficar fora da árvore candidate; o relatório deve ficar fora das árvores analisadas.
-- O ThreatDiff não extrai nem executa os arquivos analisados.
+- A inspeção ZIP não extrai nem executa conteúdos. A validação de caminhos reduz risco em relação a destinos de extração, mas não implementa extração nem garante que um pacote seja confiável.
+- O limite de tamanho descompactado controla o payload de arquivos; não é um limite para o tamanho físico do arquivo ZIP nem para a memória usada pela biblioteca ao interpretar seu diretório central.
+- A ferramenta não valida assinatura digital, autoria ou legitimidade da origem do ZIP.
 
-## 7. Interfaces de linha de comando
+## 8. Interfaces de linha de comando
 
 Criar um manifesto:
 
     threatdiff baseline create --source ./software/v1.0 --output ./baselines/v1.0.json --name "Example App" --version "1.0"
 
-Validar um manifesto:
+Validar uma baseline:
 
     threatdiff baseline validate --manifest ./baselines/v1.0.json
 
@@ -107,9 +135,17 @@ A comparação tradicional continua compatível:
 
     threatdiff compare --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/comparison.json
 
-O campo --origin e os demais metadados são declarações do operador. A ferramenta não consulta nem verifica independentemente essas declarações.
+Inspecionar um ZIP:
 
-## 8. Esquema do relatório
+    threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json
+
+Personalizar limites (bytes descompactados e quantidade total de entradas):
+
+    threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json --max-entries 5000 --max-uncompressed-size 536870912
+
+Os metadados de baseline são declarações do operador. A inspeção ZIP fornece evidências de conteúdo, mas não autentica a origem do pacote.
+
+## 9. Esquemas dos relatórios
 
 O relatório de comparação continua usando schema_version 1.0 e contém:
 
@@ -122,10 +158,12 @@ O relatório de comparação continua usando schema_version 1.0 e contém:
 
 Para arquivos adicionados, os dados da baseline são null. Para arquivos removidos, os dados da candidate são null.
 
-## 9. Modelo de confiança
+O relatório de pacote usa package_report_schema_version 1.0 e contém o nome e tamanho do ZIP, o estado complete, os limites aplicados, um resumo e entradas ordenadas. Cada entrada inclui path, type, size_bytes, compressed_size_bytes, compression e sha256. Os campos de hash e compressão são null para diretórios.
+
+## 10. Modelo de confiança
 
 Um hash SHA-256 igual indica que os bytes comparados são iguais; não prova que o software é legítimo ou seguro. Um hash diferente indica alteração de conteúdo; não prova intenção maliciosa.
 
 Um manifesto estruturalmente válido pode ter sido criado ou alterado por qualquer pessoa. Como não há assinatura digital nesta versão, a validação não prova autoria, integridade criptográfica do próprio arquivo ou legitimidade da origem. O operador deve obter a baseline de uma fonte confiável e proteger o manifesto por controles externos apropriados.
 
-As diferenças são observações técnicas, não vereditos automáticos. A decisão final permanece com o analista.
+Da mesma forma, uma inspeção ZIP concluída indica que as entradas foram lidas dentro dos limites configurados e que os hashes foram calculados; não prova que o pacote é benigno. As diferenças e propriedades observadas são evidências para investigação, não vereditos automáticos. A decisão final permanece com o analista.

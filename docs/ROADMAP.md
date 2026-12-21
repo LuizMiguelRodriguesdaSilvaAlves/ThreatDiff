@@ -4,7 +4,9 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 
 **Estado da V0.1.0:** integrada à main. A suíte automatizada foi executada no Windows (11 aprovados, 1 ignorado e 0 falhas) e no Ubuntu via WSL2 (12 aprovados, 0 ignorados e 0 falhas). O teste de links simbólicos passou no Ubuntu. Também foram executados testes manuais complementares nos dois ambientes. A validação registrada cobre Windows e Ubuntu via WSL2; não equivale a teste em uma instalação Linux independente.
 
-**Estado da V0.2.0:** implementação e validação local concluídas na branch v0.2.0. A suíte automatizada passou no Windows (42 aprovados, 2 ignorados e 0 falhas) e no Ubuntu via WSL2 (44 aprovados, 0 ignorados e 0 falhas). No Windows, os dois testes ignorados dependem de capacidades de criação de links simbólicos e de nomes de arquivos com caractere ':'; ambos os cenários foram executados e aprovados no Ubuntu. Os fluxos manuais de criação, validação, comparação tradicional e comparação via manifesto passaram nos dois ambientes. O teste negativo de Path Traversal foi repetido no Windows com JSON UTF-8 sem BOM e também foi aprovado. A integração à main permanece pendente de revisão do Pull Request.
+**Estado da V0.2.0:** integrada à main. A suíte automatizada passou no Windows (42 aprovados, 2 ignorados e 0 falhas) e no Ubuntu via WSL2 (44 aprovados, 0 ignorados e 0 falhas). No Windows, os dois testes ignorados dependem de capacidades de criação de links simbólicos e de nomes de arquivos com caractere dois-pontos; ambos os cenários foram executados e aprovados no Ubuntu. Os fluxos manuais de criação, validação, comparação tradicional e comparação via manifesto passaram nos dois ambientes. O teste negativo de Path Traversal foi repetido no Windows com JSON UTF-8 sem BOM e também foi aprovado. A versão foi integrada à main pelo Pull Request #2.
+
+**Estado da V0.3.0:** implementação preparada na branch v0.3.0. A validação automatizada e manual pelo operador está pendente. Os itens abaixo permanecem abertos até a implementação ser revisada e validada.
 
 ## V0.1.0 — Core Diff Engine
 
@@ -48,13 +50,27 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 
 ## V0.3.0 — Package Analysis
 
-- [ ] Adicionar suporte inicial a arquivos ZIP.
-- [ ] Inspecionar entradas sem executar conteúdo.
-- [ ] Impor limites configuráveis de quantidade de entradas e tamanho descompactado.
-- [ ] Rejeitar caminhos de extração inseguros (path traversal).
-- [ ] Cobrir arquivos malformados e tentativas de ZIP bomb em testes controlados.
+**Objetivo:** inspecionar arquivos ZIP como dados não confiáveis, sem extração ou execução, preservando limites e evidências verificáveis.
+
+- [ ] Adicionar suporte inicial a arquivos ZIP por meio do comando package inspect.
+- [ ] Inspecionar e listar entradas sem executar conteúdo ou gravar membros do arquivo no sistema de arquivos.
+- [ ] Calcular SHA-256 dos arquivos e registrar tamanho e método de compressão.
+- [ ] Impor limite configurável de quantidade de entradas (incluindo diretórios).
+- [ ] Impor limite configurável do tamanho total descompactado, validando metadados e bytes efetivamente lidos.
+- [ ] Rejeitar caminhos de extração inseguros (absolutos, traversal, separadores invertidos, drive/stream e colisões).
+- [ ] Rejeitar links simbólicos, entradas especiais, entradas criptografadas e formatos de compressão não suportados.
+- [ ] Cobrir arquivos malformados, corrupção de CRC e tentativas controladas de ZIP bomb em testes.
+- [ ] Gerar relatório JSON versionado e gravá-lo atomicamente.
+- [ ] Documentar limites padrão, limites da biblioteca ZIP, modelo de confiança e uso da CLI.
+- [ ] Executar testes automatizados e manuais no Windows.
+- [ ] Executar testes automatizados e manuais no Ubuntu via WSL2.
+- [ ] Revisar resultados, limitações e regressões antes de integrar à main.
+
+**Limites iniciais propostos:** 10.000 entradas e 1.073.741.824 bytes (1 GiB) de conteúdo descompactado por padrão. A biblioteca padrão interpreta o diretório central antes que o limite de entradas seja aplicado; o limite não substitui controles de tamanho do arquivo ZIP ou isolamento.
 
 ## V0.4.0 — Static Security Analysis
+
+**Objetivo:** aplicar regras determinísticas a mudanças em arquivos selecionados e produzir achados rastreáveis.
 
 - [ ] Definir modelo de regras determinísticas.
 - [ ] Analisar mudanças em arquivos de texto selecionados.
