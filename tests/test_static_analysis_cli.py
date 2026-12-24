@@ -1,5 +1,4 @@
 import json
-import zipfile
 
 from threatdiff.cli import main
 
