@@ -107,7 +107,7 @@ DEFAULT_RULES = (
             "Chamada a eval() ou exec() encontrada em código alterado. "
             "Verifique a origem e a validação do conteúdo executado."
         ),
-        pattern=r"\\b(?:eval|exec)\\s*\\(",
+        pattern=r"\b(?:eval|exec)\s*\(",
         extensions=frozenset(
             {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".php", ".rb"}
         ),
@@ -121,8 +121,8 @@ DEFAULT_RULES = (
             "ou dados externos podem influenciar o comando executado."
         ),
         pattern=(
-            r"\\bsubprocess\\.(?:run|Popen|call|check_call|check_output)"
-            r"\\s*\\([^\\r\\n)]*\\bshell\\s*=\\s*True\\b"
+            r"\bsubprocess\.(?:run|Popen|call|check_call|check_output)"
+            r"\s*\([^\r\n)]*\bshell\s*=\s*True\b"
         ),
         extensions=frozenset({".py"}),
     ),
@@ -135,8 +135,8 @@ DEFAULT_RULES = (
             "Invoke-Expression/IEX. Investigue a origem e o conteúdo remoto."
         ),
         pattern=(
-            r"(?:DownloadString|DownloadFile)[^\\r\\n]*(?:Invoke-Expression|\\bIEX\\b)"
-            r"|(?:Invoke-Expression|\\bIEX\\b)[^\\r\\n]*(?:DownloadString|DownloadFile)"
+            r"(?:DownloadString|DownloadFile)[^\r\n]*(?:Invoke-Expression|\bIEX\b)"
+            r"|(?:Invoke-Expression|\bIEX\b)[^\r\n]*(?:DownloadString|DownloadFile)"
         ),
         extensions=frozenset({".ps1"}),
     ),
@@ -148,7 +148,7 @@ DEFAULT_RULES = (
             "Uma linha direciona a saída de curl/wget para sh/bash. "
             "Verifique a procedência do recurso e a necessidade desse padrão."
         ),
-        pattern=r"\\b(?:curl|wget)\\b[^\\r\\n]*\\|\\s*(?:/bin/)?(?:ba)?sh\\b",
+        pattern=r"\b(?:curl|wget)\b[^\r\n]*\|\s*(?:/bin/)?(?:ba)?sh\b",
         extensions=frozenset({".sh", ".bash"}),
     ),
 )
@@ -217,7 +217,7 @@ def _read_selected_text(
 
         if len(content) > max_file_size_bytes:
             return None, "file_too_large"
-        if b"\\x00" in content:
+        if b"\x00" in content:
             return None, "binary_content"
         try:
             return content.decode("utf-8"), None
@@ -232,7 +232,7 @@ def _read_selected_text(
 
 
 def _line_signature(line: str) -> str:
-    return re.sub(r"\\s+", " ", line.strip()).casefold()
+    return re.sub(r"\s+", " ", line.strip()).casefold()
 
 
 def _rule_match(rule: StaticRule, line: str) -> re.Match[str] | None:
