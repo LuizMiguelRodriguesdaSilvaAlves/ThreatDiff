@@ -76,14 +76,16 @@ A arquitetura evolui em etapas:
 2. O comparador existente calcula os inventários SHA-256 e identifica arquivos adicionados, removidos e modificados.
 3. A análise considera o conteúdo da candidate para arquivos adicionados ou modificados. Arquivos removidos permanecem registrados como mudanças, mas não têm conteúdo candidato para inspecionar.
 4. Somente extensões selecionadas são aceitas. O arquivo precisa ser regular, UTF-8, sem bytes NUL e não pode exceder o limite por arquivo (padrão: 1 MiB). Arquivos não elegíveis são registrados com motivo em `skipped_files`.
-5. Para arquivos modificados, as ocorrências das regras na baseline são contabilizadas e comparadas com a candidate. Uma ocorrência idêntica já presente na baseline não é reportada novamente; ocorrências adicionais podem gerar achados.
-6. Cada regra é determinística e contém ID, título, severidade, justificativa, expressão de correspondência e extensões aplicáveis. A implementação inicial examina linhas individualmente.
-7. Correspondências novas são registradas como anomalias, com arquivo, linha, evidência e severidade. O relatório também preserva a lista de mudanças observadas.
-8. O relatório JSON versionado é gravado atomicamente. A avaliação de ameaça permanece não determinada e cabe ao analista.
+5. O tamanho e o SHA-256 dos bytes lidos são conferidos com os dados produzidos na comparação. Se o arquivo mudou entre o inventário e a análise, o processo falha em vez de associar evidências a um hash desatualizado.
+6. Para arquivos modificados, as ocorrências das regras na baseline são contabilizadas e comparadas com a candidate. Uma ocorrência idêntica já presente na baseline não é reportada novamente; ocorrências adicionais podem gerar achados.
+7. Cada regra é determinística e contém ID, título, severidade, justificativa, expressão de correspondência e extensões aplicáveis. A implementação inicial examina linhas individualmente.
+8. Correspondências novas são registradas como anomalias, com arquivo, linha, evidência e severidade. O relatório também preserva a lista de mudanças observadas.
+9. O relatório JSON versionado é gravado atomicamente. A avaliação de ameaça permanece não determinada e cabe ao analista.
 
 ### Regras iniciais
 
-- `TD-EXEC-001`: chamadas a `eval()` ou `exec()` em linguagens selecionadas.
+- `TD-EXEC-001`: chamadas a `eval()` nas linguagens selecionadas.
+- `TD-EXEC-002`: chamadas ao builtin `exec()` em Python.
 - `TD-SHELL-001`: chamadas `subprocess` com `shell=True` em Python.
 - `TD-POWERSHELL-001`: combinação em uma linha de download remoto e `Invoke-Expression/IEX`.
 - `TD-SHELL-002`: saída de `curl/wget` direcionada a `sh/bash`.
