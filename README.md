@@ -259,6 +259,8 @@ O relatório JSON de comparação continua usando schema_version 1.0. O campo ch
 
 A inspeção de pacotes usa package_report_schema_version 1.0. O relatório contém metadados do ZIP, limites aplicados, resumo e entradas ordenadas. Cada arquivo possui hash SHA-256, tamanho descompactado, tamanho comprimido e método de compressão. Diretórios são listados com hash e compressão nulos.
 
+A análise estática usa static_analysis_schema_version 1.0. O relatório contém as regras aplicadas, mudanças observadas, achados com evidências, arquivos ignorados e contagens por severidade. Cada achado inclui o identificador da regra, severidade, caminho, linha, trecho de evidência e indicação de que a ameaça não foi determinada automaticamente.
+
 ## 12. Testes
 
 Execute a suíte automatizada com:
@@ -310,8 +312,10 @@ A implementação inicial e os testes automatizados foram adicionados à branch 
     │       ├── manifest.py
     │       ├── manifest_loader.py
     │       ├── models.py
+    │       ├── analysis_report.py
     │       ├── package_report.py
     │       ├── report.py
+    │       ├── static_analysis.py
     │       └── zip_inventory.py
     └── tests/
         ├── test_cli.py
@@ -321,7 +325,9 @@ A implementação inicial e os testes automatizados foram adicionados à branch 
         ├── test_manifest.py
         ├── test_manifest_comparator.py
         ├── test_package.py
-        └── test_package_cli.py
+        ├── test_package_cli.py
+        ├── test_static_analysis.py
+        └── test_static_analysis_cli.py
 
 ## 14. Uso responsável
 
