@@ -11,7 +11,7 @@
 
 </div>
 
-> **Projeto em desenvolvimento.** As versões V0.1.0, V0.2.0 e V0.3.0 estão integradas à main e validadas. A V0.4.0 está em desenvolvimento na branch `v0.4.0`, com a primeira implementação de análise estática em revisão.
+> **Projeto em desenvolvimento.** As versões V0.1.0, V0.2.0 e V0.3.0 estão integradas à main e validadas. A V0.4.0 está em implementação na branch `v0.4.0`; a validação local ainda está pendente.
 
 ## 1. Visão geral
 
@@ -182,7 +182,7 @@ A V0.4.0 inicia a análise determinística do conteúdo de arquivos textuais alt
 ### Escopo inicial
 
 - Regras identificadas por ID, título, severidade e justificativa.
-- Indicadores de execução dinâmica de código, subprocesso com `shell=True`, combinação de download remoto com execução PowerShell e download direcionado a `sh/bash`.
+- Indicadores de execução dinâmica via `eval()/exec()`, subprocesso com `shell=True`, combinação de download remoto com execução PowerShell e download direcionado a `sh/bash`.
 - Comparação das ocorrências na baseline e na candidate: correspondências já existentes não são repetidas como novos achados, exceto quando sua quantidade aumenta.
 - Apenas texto UTF-8 em uma lista de extensões conhecida; arquivos não suportados, binários, não UTF-8 ou maiores que 1 MiB são registrados em `skipped_files`.
 - Evidências com caminho, linha e trecho do conteúdo correspondente à regra.
