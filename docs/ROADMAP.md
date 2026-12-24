@@ -8,6 +8,8 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 
 **Estado da V0.3.0:** integrada à `main` pelo Pull Request #3 e validada no Windows e no Ubuntu via WSL2. A suíte automatizada passou no Windows (71 aprovados, 2 ignorados e 0 falhas) e no Ubuntu via WSL2 (73 aprovados, 0 ignorados e 0 falhas). Os testes manuais complementares também foram aprovados, incluindo a rejeição de nomes ZIP com barra invertida gravados diretamente nos cabeçalhos do arquivo. A validação Linux ocorreu via WSL2, não em uma instalação Linux independente.
 
+**Estado da V0.4.0:** branch `v0.4.0` criada a partir da main após a integração da V0.3.0. O motor inicial de análise estática determinística, o comando `analyze`, os relatórios e os testes automatizados foram adicionados. A revisão e a validação da suíte no Windows e no Ubuntu via WSL2 ainda estão pendentes.
+
 ## V0.1.0 — Core Diff Engine
 
 **Objetivo:** comparar duas árvores de diretórios e produzir evidências reproduzíveis de integridade.
@@ -74,11 +76,16 @@ Este roadmap organiza a evolução do ThreatDiff em entregas incrementais. Os it
 
 **Objetivo:** aplicar regras determinísticas a mudanças em arquivos selecionados e produzir achados rastreáveis.
 
-- [ ] Definir modelo de regras determinísticas.
-- [ ] Analisar mudanças em arquivos de texto selecionados.
-- [ ] Criar achados com severidade, justificativa e evidências.
-- [ ] Diferenciar mudança, anomalia e ameaça.
-- [ ] Adicionar testes benignos e casos suspeitos controlados.
+- [x] Definir modelo de regras determinísticas com identificador, título, severidade, justificativa, padrão e extensões.
+- [x] Analisar arquivos textuais adicionados ou modificados com extensões selecionadas e limite de tamanho configurável.
+- [x] Criar achados com severidade, justificativa, caminho, linha e evidência.
+- [x] Diferenciar mudança observada (`change`), anomalia identificada por regra (`anomaly`) e ameaça, que permanece não determinada automaticamente.
+- [x] Adicionar testes benignos e casos suspeitos controlados.
+- [ ] Executar, revisar e validar a suíte automatizada e os fluxos manuais no Windows.
+- [ ] Executar, revisar e validar a suíte automatizada e os fluxos manuais no Ubuntu via WSL2.
+- [ ] Revisar falsos positivos, limitações, regressões e documentação antes de integrar à main.
+
+**Limites iniciais:** o motor usa regras por linha, extensões permitidas e arquivos UTF-8 com até 1 MiB por padrão. Indicadores são hipóteses para triagem, não vereditos; arquivos ignorados são listados no relatório.
 
 ## V0.5.0 — Structural Analysis
 
