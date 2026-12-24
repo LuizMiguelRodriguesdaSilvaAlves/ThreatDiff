@@ -11,7 +11,7 @@
 
 </div>
 
-> **Projeto em desenvolvimento.** A V0.1.0 e a V0.2.0 estão integradas à main e validadas. A implementação da V0.3.0 está preparada na branch v0.3.0; sua validação local permanece pendente.
+> **Projeto em desenvolvimento.** As versões V0.1.0, V0.2.0 e V0.3.0 estão integradas à main e validadas. A V0.4.0 está em desenvolvimento na branch v0.4.0.
 
 ## 1. Visão geral
 
@@ -59,7 +59,7 @@ Princípios de análise:
 |---|---|---|
 | V0.1.0 | Core Diff Engine: inventário, SHA-256, comparação de pastas e relatório JSON | Integrada e validada |
 | V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Integrada e validada |
-| V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Implementação preparada; validação pendente |
+| V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Integrada e validada |
 | V0.4.0 | Static Security Analysis: regras determinísticas | Planejada |
 | V0.5.0 | Structural Analysis: funções, imports e dependências | Planejada |
 | V0.6.0 | Threat Intelligence: contextualização MITRE ATT&CK e OWASP | Planejada |
@@ -246,7 +246,16 @@ A V0.1.0 e a V0.2.0 foram validadas no Windows e no Ubuntu via WSL2. Na V0.2.0, 
 
 No Windows, os testes de links simbólicos e de criação de nomes contendo dois-pontos foram ignorados por limitações do ambiente. Ambos passaram no Ubuntu via WSL2. Os testes manuais de criação e validação de manifesto, comparação tradicional, comparação por manifesto sem a pasta original, JSON corrompido, Path Traversal e proteção dos diretórios de entrada foram aprovados nos dois ambientes. No Windows, o teste de Path Traversal foi repetido com JSON UTF-8 sem BOM para garantir que a rejeição ocorreu pela validação do caminho.
 
-A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente. A implementação da V0.3.0 está na branch v0.3.0 e aguarda execução da suíte automatizada e dos testes manuais pelo operador.
+### Validação registrada da V0.3.0
+
+| Ambiente | Python | pytest | Aprovados | Ignorados | Falhas |
+|---|---:|---:|---:|---:|---:|
+| Windows | 3.14.7 | 9.2.0 | 71 | 2 | 0 |
+| Ubuntu via WSL2 | 3.14.4 | 9.2.0 | 73 | 0 | 0 |
+
+No Windows, os dois testes ignorados dependem de limitações do ambiente. Em ambos os ambientes, a suíte apresentou um aviso esperado do teste que cria entradas ZIP duplicadas. Os testes manuais cobriram ZIP válido e vazio, limites de entradas e tamanho descompactado, limites exatos, caminhos inseguros, duplicatas, conflitos arquivo/diretório, links simbólicos, arquivos malformados, corrupção de CRC, proteção contra sobrescrita do arquivo de entrada e ausência de execução de conteúdo. O caso de caminho com barra invertida foi validado no Windows após a fixture ser corrigida para alterar diretamente os bytes dos cabeçalhos ZIP; a ferramenta rejeitou a entrada com código de saída 2.
+
+A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente.
 
 ## 12. Estrutura do projeto
 
