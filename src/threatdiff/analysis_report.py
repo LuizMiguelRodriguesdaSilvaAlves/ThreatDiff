@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from threatdiff.exceptions import ReportError
-from threatdiff.static_analysis import StaticAnalysisResult
+from threatdiff.static_analysis import SUPPORTED_TEXT_EXTENSIONS, StaticAnalysisResult
 
 
 def static_analysis_to_dict(result: StaticAnalysisResult) -> dict[str, Any]:
@@ -38,21 +38,7 @@ def static_analysis_to_dict(result: StaticAnalysisResult) -> dict[str, Any]:
         },
         "limits": {
             "max_file_size_bytes": result.max_file_size_bytes,
-            "supported_extensions": sorted(
-                {
-                    extension
-                    for extension in (
-                        extension
-                        for rule in result.rules
-                        for extension in rule.extensions
-                    )
-                }
-                | {
-                    ".bat", ".cmd", ".c", ".h", ".cpp", ".hpp", ".go",
-                    ".java", ".cs", ".yml", ".yaml", ".json", ".toml",
-                    ".ini", ".cfg", ".conf", ".txt",
-                }
-            ),
+            "supported_extensions": sorted(SUPPORTED_TEXT_EXTENSIONS),
         },
         "summary": {
             "changed_files": len(result.changes),
