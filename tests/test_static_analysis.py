@@ -3,6 +3,8 @@ from pathlib import Path
 import pytest
 
 from threatdiff.analysis_report import static_analysis_to_dict, write_static_analysis_report
+import threatdiff.static_analysis as static_analysis
+from threatdiff.exceptions import StaticAnalysisError
 from threatdiff.static_analysis import (
     DEFAULT_MAX_TEXT_FILE_SIZE,
     analyze_directory_changes,
@@ -125,7 +127,7 @@ def test_does_not_analyze_unchanged_or_removed_files(tmp_path):
     assert result.skipped_files == ()
 
 
-def test_skips_unsupported_and_non_utf8_changed_files(tmp_path):
+def test_skips_unsupported_extensions(tmp_path):
     baseline = _write_tree(tmp_path / "baseline", {})
     candidate = _write_tree(
         tmp_path / "candidate",
@@ -201,3 +203,36 @@ def test_static_analysis_report_is_versioned_and_atomic(tmp_path):
     report_path = write_static_analysis_report(result, tmp_path / "reports" / "analysis.json")
     assert report_path.exists()
     assert report_path.read_text(encoding="utf-8").endswith("\n")
+
+def test_skips_binary_content_in_supported_text_extension(tmp_path):
+    baseline = _write_tree(tmp_path / "baseline", {})
+    candidate = _write_tree(
+        tmp_path / "candidate",
+        {"app.py": b"print('safe')\x00\x01eval(payload)\n"},
+    )
+
+    result = analyze_directory_changes(baseline, candidate)
+
+    assert result.findings == ()
+    assert result.skipped_files[0].reason == "binary_content"
+
+
+def test_rejects_candidate_changed_after_comparison(tmp_path, monkeypatch):
+    baseline = _write_tree(tmp_path / "baseline", {})
+    candidate = _write_tree(
+        tmp_path / "candidate",
+        {"app.py": "eval(first)\n"},
+    )
+    candidate_file = candidate / "app.py"
+    original_compare = static_analysis.compare_directories
+
+    def compare_then_change(*args, **kwargs):
+        comparison = original_compare(*args, **kwargs)
+        candidate_file.write_text("eval(other)\n", encoding="utf-8")
+        return comparison
+
+    monkeypatch.setattr(static_analysis, "compare_directories", compare_then_change)
+
+    with pytest.raises(StaticAnalysisError, match="comparison hash"):
+        analyze_directory_changes(baseline, candidate)
+
