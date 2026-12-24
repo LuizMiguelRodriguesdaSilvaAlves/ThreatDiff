@@ -102,16 +102,27 @@ class StaticAnalysisResult:
 DEFAULT_RULES = (
     StaticRule(
         rule_id="TD-EXEC-001",
-        title="Execução dinâmica de código",
+        title="Execução dinâmica via eval()",
         severity="medium",
         description=(
-            "Chamada a eval() ou exec() encontrada em código alterado. "
-            "Verifique a origem e a validação do conteúdo executado."
+            "Chamada a eval() encontrada em código alterado. "
+            "Verifique a origem e a validação do conteúdo avaliado."
         ),
-        pattern=r"\b(?:eval|exec)\s*\(",
+        pattern=r"\beval\s*\(",
         extensions=frozenset(
             {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".php", ".rb"}
         ),
+    ),
+    StaticRule(
+        rule_id="TD-EXEC-002",
+        title="Execução dinâmica via exec() em Python",
+        severity="medium",
+        description=(
+            "Chamada ao builtin exec() encontrada em código Python alterado. "
+            "Verifique a origem e a validação do conteúdo executado."
+        ),
+        pattern=r"\bexec\s*\(",
+        extensions=frozenset({".py"}),
     ),
     StaticRule(
         rule_id="TD-SHELL-001",
@@ -123,7 +134,7 @@ DEFAULT_RULES = (
         ),
         pattern=(
             r"\bsubprocess\.(?:run|Popen|call|check_call|check_output)"
-            r"\s*\([^\r\n)]*\bshell\s*=\s*True\b"
+            r"\s*\(.*\bshell\s*=\s*True\b"
         ),
         extensions=frozenset({".py"}),
     ),
