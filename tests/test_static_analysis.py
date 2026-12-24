@@ -236,3 +236,27 @@ def test_rejects_candidate_changed_after_comparison(tmp_path, monkeypatch):
     with pytest.raises(StaticAnalysisError, match="comparison hash"):
         analyze_directory_changes(baseline, candidate)
 
+
+def test_subprocess_rule_matches_nested_arguments(tmp_path):
+    baseline = _write_tree(tmp_path / "baseline", {})
+    candidate = _write_tree(
+        tmp_path / "candidate",
+        {"runner.py": "subprocess.run(build_command(target), shell=True)\n"},
+    )
+
+    result = analyze_directory_changes(baseline, candidate)
+
+    assert [finding.rule_id for finding in result.findings] == ["TD-SHELL-001"]
+
+
+def test_detects_python_exec_builtin(tmp_path):
+    baseline = _write_tree(tmp_path / "baseline", {})
+    candidate = _write_tree(
+        tmp_path / "candidate",
+        {"runner.py": "exec(untrusted_source)\n"},
+    )
+
+    result = analyze_directory_changes(baseline, candidate)
+
+    assert [finding.rule_id for finding in result.findings] == ["TD-EXEC-002"]
+
