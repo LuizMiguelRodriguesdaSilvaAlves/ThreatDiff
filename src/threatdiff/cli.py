@@ -33,7 +33,7 @@ from threatdiff.zip_inventory import (
 
 
 def _non_negative_integer(value: str) -> int:
-    """Parse a non-negative integer for package safety limits."""
+    """Parse a non-negative integer for CLI safety limits."""
     try:
         parsed = int(value)
     except ValueError as exc:
