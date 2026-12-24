@@ -182,7 +182,7 @@ A V0.4.0 inicia a análise determinística do conteúdo de arquivos textuais alt
 ### Escopo inicial
 
 - Regras identificadas por ID, título, severidade e justificativa.
-- Indicadores de execução dinâmica via `eval()/exec()`, subprocesso com `shell=True`, combinação de download remoto com execução PowerShell e download direcionado a `sh/bash`.
+- Indicadores via `eval()` e `exec()` em Python, subprocesso com `shell=True`, combinação de download remoto com execução PowerShell e download direcionado a `sh/bash`.
 - Comparação das ocorrências na baseline e na candidate: correspondências já existentes não são repetidas como novos achados, exceto quando sua quantidade aumenta.
 - Apenas texto UTF-8 em uma lista de extensões conhecida; arquivos não suportados, binários, não UTF-8 ou maiores que 1 MiB são registrados em `skipped_files`.
 - Evidências com caminho, linha e trecho do conteúdo correspondente à regra.
