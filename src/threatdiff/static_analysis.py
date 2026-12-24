@@ -10,7 +10,7 @@ from typing import Literal
 
 from threatdiff.comparator import compare_directories
 from threatdiff.exceptions import StaticAnalysisError
-from threatdiff.models import ComparisonResult, FileChange
+from threatdiff.models import ComparisonResult
 
 DEFAULT_MAX_TEXT_FILE_SIZE = 1_048_576
 
