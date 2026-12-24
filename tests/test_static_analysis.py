@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
+import threatdiff.static_analysis as static_analysis
 
 from threatdiff.analysis_report import static_analysis_to_dict, write_static_analysis_report
-import threatdiff.static_analysis as static_analysis
 from threatdiff.exceptions import StaticAnalysisError
 from threatdiff.static_analysis import (
     DEFAULT_MAX_TEXT_FILE_SIZE,
