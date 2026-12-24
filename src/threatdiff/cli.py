@@ -7,18 +7,43 @@ from typing import Sequence
 
 from threatdiff import __version__
 from threatdiff.comparator import compare_directories, compare_inventories
-from threatdiff.exceptions import ComparisonError, ThreatDiffError
+from threatdiff.exceptions import (
+    ComparisonError,
+    PackageInspectionError,
+    ThreatDiffError,
+)
 from threatdiff.inventory import build_inventory
 from threatdiff.manifest import create_manifest, write_manifest
 from threatdiff.manifest_loader import load_manifest
 from threatdiff.models import ComparisonResult
+from threatdiff.package_report import write_package_report
 from threatdiff.report import write_json_report
+from threatdiff.zip_inventory import (
+    DEFAULT_MAX_ENTRIES,
+    DEFAULT_MAX_UNCOMPRESSED_SIZE,
+    PackageInspection,
+    inspect_zip_archive,
+)
+
+
+def _non_negative_integer(value: str) -> int:
+    """Parse a non-negative integer for package safety limits."""
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a non-negative integer") from exc
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
+    return parsed
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="threatdiff",
-        description="Compare software versions and manage reusable SHA-256 baselines.",
+        description=(
+            "Compare software versions, manage SHA-256 baselines, "
+            "and inspect ZIP packages safely."
+        ),
     )
     parser.add_argument(
         "--version",
@@ -70,6 +95,48 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
         type=Path,
         help="manifest JSON file to validate",
+    )
+
+    package_parser = subparsers.add_parser(
+        "package",
+        help="inspect software packages without extracting or executing their contents",
+    )
+    package_subparsers = package_parser.add_subparsers(
+        dest="package_command",
+        required=True,
+    )
+    inspect_parser = package_subparsers.add_parser(
+        "inspect",
+        help="inspect a ZIP archive and hash its regular-file entries",
+    )
+    inspect_parser.add_argument(
+        "--archive",
+        required=True,
+        type=Path,
+        help="ZIP archive to inspect (its contents are never extracted)",
+    )
+    inspect_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("threatdiff-package-report.json"),
+        help="JSON report destination (default: ./threatdiff-package-report.json)",
+    )
+    inspect_parser.add_argument(
+        "--max-entries",
+        type=_non_negative_integer,
+        default=DEFAULT_MAX_ENTRIES,
+        metavar="COUNT",
+        help=f"maximum number of file and directory entries (default: {DEFAULT_MAX_ENTRIES})",
+    )
+    inspect_parser.add_argument(
+        "--max-uncompressed-size",
+        type=_non_negative_integer,
+        default=DEFAULT_MAX_UNCOMPRESSED_SIZE,
+        metavar="BYTES",
+        help=(
+            "maximum total uncompressed size of regular files in bytes "
+            f"(default: {DEFAULT_MAX_UNCOMPRESSED_SIZE})"
+        ),
     )
 
     compare_parser = subparsers.add_parser(
@@ -164,6 +231,25 @@ def _print_comparison_summary(result: ComparisonResult, report_path: Path) -> No
     print("Note: differences are observations, not automatic malware verdicts.")
 
 
+def _print_package_summary(
+    inspection: PackageInspection,
+    report_path: Path,
+) -> None:
+    print("ThreatDiff package inspection completed.")
+    print(
+        f"Entries: {len(inspection.entries)} total | "
+        f"{inspection.file_count} files | "
+        f"{inspection.directory_count} directories"
+    )
+    print(
+        "Payload: "
+        f"{inspection.total_uncompressed_size_bytes} bytes uncompressed | "
+        f"{inspection.total_compressed_size_bytes} bytes compressed"
+    )
+    print(f"JSON report: {report_path}")
+    print("Note: nothing was extracted or executed; archive contents were treated as data.")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a process exit code."""
     parser = _build_parser()
@@ -192,6 +278,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Schema: {manifest.manifest_schema_version}")
             print(f"Files: {manifest.total_files}")
             print("Note: structural validation does not authenticate the manifest's origin.")
+            return 0
+
+        if args.command == "package" and args.package_command == "inspect":
+            archive_path = args.archive.expanduser()
+            if archive_path.is_symlink():
+                raise PackageInspectionError("ZIP archive roots cannot be symbolic links.")
+            if args.output.expanduser().resolve(strict=False) == archive_path.resolve(strict=False):
+                raise PackageInspectionError(
+                    "The report destination must not overwrite the ZIP archive."
+                )
+
+            inspection = inspect_zip_archive(
+                archive_path,
+                max_entries=args.max_entries,
+                max_uncompressed_size=args.max_uncompressed_size,
+            )
+            report_path = write_package_report(inspection, args.output)
+            _print_package_summary(inspection, report_path)
             return 0
 
         if args.command == "compare":

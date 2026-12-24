@@ -23,3 +23,7 @@ class ReportError(ThreatDiffError):
 
 class ManifestError(ThreatDiffError):
     """Raised when a baseline manifest cannot be created or validated."""
+
+
+class PackageInspectionError(ThreatDiffError):
+    """Raised when a ZIP package cannot be inspected safely."""
