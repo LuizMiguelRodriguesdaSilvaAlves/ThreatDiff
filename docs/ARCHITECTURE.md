@@ -9,6 +9,7 @@ A arquitetura evolui em etapas:
 - **V0.1.0:** comparação local entre duas árvores de diretórios.
 - **V0.2.0:** criação, validação, exportação, importação e reutilização de manifestos de baseline.
 - **V0.3.0:** inspeção somente leitura de arquivos ZIP, com limites configuráveis e validação de caminhos internos.
+- **V0.4.0:** análise estática determinística de arquivos textuais alterados, com achados e evidências.
 
 ## 2. Fluxo da V0.1.0
 
@@ -67,7 +68,37 @@ A arquitetura evolui em etapas:
 - O fluxo não escreve conteúdo do ZIP no disco e nunca executa scripts, binários ou comandos encontrados.
 - Diretórios são relatados sem hash; arquivos regulares incluem SHA-256, tamanho e método de compressão.
 
-## 5. Módulos
+## 5. Fluxo da V0.4.0
+
+### Analisar alterações em arquivos textuais
+
+1. O operador informa os diretórios baseline e candidate, além do destino do relatório e do limite máximo por arquivo.
+2. O comparador existente calcula os inventários SHA-256 e identifica arquivos adicionados, removidos e modificados.
+3. A análise considera o conteúdo da candidate para arquivos adicionados ou modificados. Arquivos removidos permanecem registrados como mudanças, mas não têm conteúdo candidato para inspecionar.
+4. Somente extensões selecionadas são aceitas. O arquivo precisa ser regular, UTF-8, sem bytes NUL e não pode exceder o limite por arquivo (padrão: 1 MiB). Arquivos não elegíveis são registrados com motivo em `skipped_files`.
+5. O tamanho e o SHA-256 dos bytes lidos são conferidos com os dados produzidos na comparação. Se o arquivo mudou entre o inventário e a análise, o processo falha em vez de associar evidências a um hash desatualizado.
+6. Para arquivos modificados, as ocorrências das regras na baseline são contabilizadas e comparadas com a candidate. Uma ocorrência idêntica já presente na baseline não é reportada novamente; ocorrências adicionais podem gerar achados.
+7. Cada regra é determinística e contém ID, título, severidade, justificativa, expressão de correspondência e extensões aplicáveis. A implementação inicial examina linhas individualmente.
+8. Correspondências novas são registradas como anomalias, com arquivo, linha, evidência e severidade. O relatório também preserva a lista de mudanças observadas.
+9. O relatório JSON versionado é gravado atomicamente. A avaliação de ameaça permanece não determinada e cabe ao analista.
+
+### Regras iniciais
+
+- `TD-EXEC-001`: chamadas a `eval()` nas linguagens selecionadas.
+- `TD-EXEC-002`: chamadas ao builtin `exec()` em Python.
+- `TD-SHELL-001`: chamadas `subprocess` com `shell=True` em Python.
+- `TD-POWERSHELL-001`: combinação em uma linha de download remoto e `Invoke-Expression/IEX`.
+- `TD-SHELL-002`: saída de `curl/wget` direcionada a `sh/bash`.
+
+Essas regras indicam padrões que merecem revisão. Correspondências podem ocorrer em comentários, exemplos ou código legítimo e não provam comportamento malicioso.
+
+### Semântica do relatório
+
+- `change`: diferença observada entre baseline e candidate.
+- `anomaly`: ocorrência nova identificada por uma regra.
+- `threat_assessment`: sempre `not_determined` nesta versão; o mecanismo não declara uma ameaça.
+
+## 6. Módulos
 
 | Módulo | Responsabilidade |
 |---|---|
@@ -81,9 +112,11 @@ A arquitetura evolui em etapas:
 | manifest_loader.py | Leitura e validação estrutural de manifestos |
 | package_report.py | Serialização e gravação atômica do relatório de pacote |
 | report.py | Serialização e gravação atômica do relatório de comparação JSON |
+| static_analysis.py | Comparação de indicadores determinísticos recém-introduzidos em arquivos textuais |
+| analysis_report.py | Serialização e gravação atômica do relatório de análise estática |
 | exceptions.py | Exceções esperadas do domínio |
 
-## 6. Esquema do manifesto
+## 7. Esquema do manifesto
 
 O esquema formal está em docs/manifest.schema.json. A versão inicial usa manifest_schema_version igual a 1.0.
 
@@ -101,7 +134,7 @@ O carregador também aplica regras que complementam o JSON Schema: rejeita chave
 
 A validação é estrutural e de consistência interna. Ela não recalcula os hashes sem os arquivos de origem e não autentica o criador ou a procedência do manifesto.
 
-## 7. Decisões e limites
+## 8. Decisões e limites
 
 - O runtime não possui dependências de terceiros.
 - Python 3.11 ou superior é necessário.
@@ -116,8 +149,11 @@ A validação é estrutural e de consistência interna. Ela não recalcula os ha
 - A inspeção ZIP não extrai nem executa conteúdos. A validação de caminhos reduz risco em relação a destinos de extração, mas não implementa extração nem garante que um pacote seja confiável.
 - O limite de tamanho descompactado controla o payload de arquivos; não é um limite para o tamanho físico do arquivo ZIP nem para a memória usada pela biblioteca ao interpretar seu diretório central.
 - A ferramenta não valida assinatura digital, autoria ou legitimidade da origem do ZIP.
+- A análise estática inicial é baseada em regras por linha e em uma lista fixa de extensões; não interpreta ASTs nem fluxo de dados.
+- Um indicador encontrado é uma anomalia para triagem, não confirmação de ameaça. Falsos positivos e contextos legítimos são esperados.
+- Arquivos textuais fora das extensões suportadas, não UTF-8, binários ou acima do limite configurado são explicitamente listados como ignorados.
 
-## 8. Interfaces de linha de comando
+## 9. Interfaces de linha de comando
 
 Criar um manifesto:
 
@@ -139,13 +175,21 @@ Inspecionar um ZIP:
 
     threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json
 
+Analisar alterações com regras estáticas:
+
+    threatdiff analyze --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/static-analysis.json
+
+Limitar o tamanho máximo de cada arquivo textual:
+
+    threatdiff analyze --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/static-analysis.json --max-file-size-bytes 2097152
+
 Personalizar limites (bytes descompactados e quantidade total de entradas):
 
     threatdiff package inspect --archive ./downloads/example.zip --output ./reports/package.json --max-entries 5000 --max-uncompressed-size 536870912
 
 Os metadados de baseline são declarações do operador. A inspeção ZIP fornece evidências de conteúdo, mas não autentica a origem do pacote.
 
-## 9. Esquemas dos relatórios
+## 10. Esquemas dos relatórios
 
 O relatório de comparação continua usando schema_version 1.0 e contém:
 
@@ -160,7 +204,9 @@ Para arquivos adicionados, os dados da baseline são null. Para arquivos removid
 
 O relatório de pacote usa package_report_schema_version 1.0 e contém o nome e tamanho do ZIP, o estado complete, os limites aplicados, um resumo e entradas ordenadas. Cada entrada inclui path, type, size_bytes, compressed_size_bytes, compression e sha256. Os campos de hash e compressão são null para diretórios.
 
-## 10. Modelo de confiança
+O relatório de análise estática usa static_analysis_schema_version 1.0 e contém baseline, candidate, limites, regras utilizadas, mudanças, achados, arquivos ignorados e contagens por severidade. Cada achado preserva rule_id, severidade, caminho, linha, evidência, classificação anomaly e threat_assessment not_determined.
+
+## 11. Modelo de confiança
 
 Um hash SHA-256 igual indica que os bytes comparados são iguais; não prova que o software é legítimo ou seguro. Um hash diferente indica alteração de conteúdo; não prova intenção maliciosa.
 

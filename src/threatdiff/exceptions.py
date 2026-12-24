@@ -27,3 +27,7 @@ class ManifestError(ThreatDiffError):
 
 class PackageInspectionError(ThreatDiffError):
     """Raised when a ZIP package cannot be inspected safely."""
+
+
+class StaticAnalysisError(ThreatDiffError):
+    """Raised when a static analysis input cannot be inspected consistently."""
