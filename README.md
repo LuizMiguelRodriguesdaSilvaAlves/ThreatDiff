@@ -4,14 +4,14 @@
 
 **Análise defensiva de diferenças entre versões de software**
 
-![Status](https://img.shields.io/badge/status-V0.3.0%20W.I.P.-orange)
+![Status](https://img.shields.io/badge/status-V0.4.0%20W.I.P.-orange)
 ![Foco](https://img.shields.io/badge/foco-Blue%20Team%20%7C%20SOC-blue)
 ![Linguagem](https://img.shields.io/badge/linguagem-Python-blue)
 ![Idioma](https://img.shields.io/badge/idioma-Portugu%C3%AAs-green)
 
 </div>
 
-> **Projeto em desenvolvimento.** As versões V0.1.0, V0.2.0 e V0.3.0 estão integradas à main e validadas. A V0.4.0 está em desenvolvimento na branch v0.4.0.
+> **Projeto em desenvolvimento.** As versões V0.1.0, V0.2.0 e V0.3.0 estão integradas à main e validadas. A V0.4.0 está em desenvolvimento na branch `v0.4.0`, com a primeira implementação de análise estática em revisão.
 
 ## 1. Visão geral
 
@@ -38,7 +38,7 @@ A comparação entre versões não substitui controles de segurança de CI/CD, a
 - Exportar e reutilizar manifestos de baseline.
 - Inspecionar pacotes ZIP sem extrair ou executar seu conteúdo.
 - Investigar futuramente alterações estruturais em código, funções, imports e dependências.
-- Aplicar verificações estáticas e regras determinísticas.
+- Aplicar verificações estáticas e regras determinísticas a arquivos de texto alterados.
 - Organizar evidências técnicas e explicações rastreáveis.
 - Contextualizar achados com referências como MITRE ATT&CK e OWASP.
 - Avaliar IA local por meio do Ollama para apoiar a interpretação, sem substituir a decisão humana.
@@ -60,7 +60,7 @@ Princípios de análise:
 | V0.1.0 | Core Diff Engine: inventário, SHA-256, comparação de pastas e relatório JSON | Integrada e validada |
 | V0.2.0 | Baseline Management: manifestos e reutilização de baselines | Integrada e validada |
 | V0.3.0 | Package Analysis: análise segura de arquivos ZIP | Integrada e validada |
-| V0.4.0 | Static Security Analysis: regras determinísticas | Planejada |
+| V0.4.0 | Static Security Analysis: regras determinísticas | Em desenvolvimento; validação pendente |
 | V0.5.0 | Structural Analysis: funções, imports e dependências | Planejada |
 | V0.6.0 | Threat Intelligence: contextualização MITRE ATT&CK e OWASP | Planejada |
 | V0.7.0 | AI Threat Analysis: integração opcional com Ollama | Planejada |
@@ -175,7 +175,35 @@ O limite de quantidade conta arquivos e diretórios. O limite de tamanho descomp
 
 O relatório inclui metadados do arquivo ZIP, limites aplicados, resumo e entradas ordenadas. Arquivos recebem SHA-256; diretórios são listados sem hash. A inspeção não atesta a legitimidade ou segurança do pacote. A validação do número de entradas acontece depois que a biblioteca padrão interpreta o diretório central do ZIP, portanto esse limite não substitui controles externos de tamanho de arquivo e isolamento.
 
-## 8. Instalação
+## 8. V0.4.0 — Static Security Analysis
+
+A V0.4.0 inicia a análise determinística do conteúdo de arquivos textuais alterados entre uma baseline e uma candidate. O motor compara as duas árvores, examina apenas arquivos adicionados ou modificados que tenham extensões suportadas e procura indicadores definidos por regras locais. Nenhum arquivo é executado.
+
+### Escopo inicial
+
+- Regras identificadas por ID, título, severidade e justificativa.
+- Indicadores de execução dinâmica de código, subprocesso com `shell=True`, combinação de download remoto com execução PowerShell e download direcionado a `sh/bash`.
+- Comparação das ocorrências na baseline e na candidate: correspondências já existentes não são repetidas como novos achados, exceto quando sua quantidade aumenta.
+- Apenas texto UTF-8 em uma lista de extensões conhecida; arquivos não suportados, binários, não UTF-8 ou maiores que 1 MiB são registrados em `skipped_files`.
+- Evidências com caminho, linha e trecho do conteúdo correspondente à regra.
+
+### Executar a análise
+
+    threatdiff analyze --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/static-analysis.json
+
+O limite por arquivo pode ser ajustado:
+
+    threatdiff analyze --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/static-analysis.json --max-file-size-bytes 2097152
+
+### Interpretação dos resultados
+
+- **Mudança (`change`):** diferença observada entre os arquivos da baseline e da candidate.
+- **Anomalia (`anomaly`):** ocorrência nova que corresponde a uma regra determinística.
+- **Ameaça (`threat`):** não é determinada pelo ThreatDiff; exige investigação humana e contexto adicional.
+
+As regras são indicadores para triagem, não um mecanismo de veredito. A implementação inicial usa correspondência por linha e não substitui análise sintática, análise semântica, sandbox ou revisão do analista. O relatório JSON utiliza `static_analysis_schema_version 1.0` e é gravado atomicamente.
+
+## 9. Instalação
 
 Requisitos: Python 3.11 ou superior.
 
@@ -195,7 +223,7 @@ Crie e ative um ambiente virtual:
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
 
-## 9. Utilização
+## 10. Utilização
 
 ### Criar um manifesto de baseline
 
@@ -225,13 +253,13 @@ Também é possível executar pelo módulo Python:
 
     python -m threatdiff compare --baseline ./software/v1.0 --candidate ./software/v1.1 --output ./reports/comparison.json
 
-## 10. Formato dos relatórios
+## 11. Formato dos relatórios
 
 O relatório JSON de comparação continua usando schema_version 1.0. O campo changes lista apenas arquivos adicionados, removidos ou modificados; a quantidade de arquivos inalterados aparece no resumo.
 
 A inspeção de pacotes usa package_report_schema_version 1.0. O relatório contém metadados do ZIP, limites aplicados, resumo e entradas ordenadas. Cada arquivo possui hash SHA-256, tamanho descompactado, tamanho comprimido e método de compressão. Diretórios são listados com hash e compressão nulos.
 
-## 11. Testes
+## 12. Testes
 
 Execute a suíte automatizada com:
 
@@ -257,7 +285,11 @@ No Windows, os dois testes ignorados dependem de limitações do ambiente. Em am
 
 A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação Linux independente.
 
-## 12. Estrutura do projeto
+### Validação da V0.4.0
+
+A implementação inicial e os testes automatizados foram adicionados à branch `v0.4.0`. A execução e revisão da suíte no Windows e no Ubuntu via WSL2 permanecem pendentes; os resultados ainda não devem ser considerados validados.
+
+## 13. Estrutura do projeto
 
     ThreatDiff/
     ├── README.md
@@ -291,7 +323,7 @@ A validação Linux foi executada pelo Ubuntu via WSL2, não em uma instalação
         ├── test_package.py
         └── test_package_cli.py
 
-## 13. Uso responsável
+## 14. Uso responsável
 
 O ThreatDiff é concebido para fins defensivos, educacionais e de pesquisa em segurança da informação. Analise somente softwares, atualizações e amostras que você tenha autorização para examinar. Arquivos suspeitos devem ser tratados em ambientes controlados e isolados.
 
