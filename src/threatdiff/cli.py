@@ -16,8 +16,14 @@ from threatdiff.inventory import build_inventory
 from threatdiff.manifest import create_manifest, write_manifest
 from threatdiff.manifest_loader import load_manifest
 from threatdiff.models import ComparisonResult
+from threatdiff.analysis_report import write_static_analysis_report
 from threatdiff.package_report import write_package_report
 from threatdiff.report import write_json_report
+from threatdiff.static_analysis import (
+    DEFAULT_MAX_TEXT_FILE_SIZE,
+    StaticAnalysisResult,
+    analyze_directory_changes,
+)
 from threatdiff.zip_inventory import (
     DEFAULT_MAX_ENTRIES,
     DEFAULT_MAX_UNCOMPRESSED_SIZE,
@@ -42,7 +48,7 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="threatdiff",
         description=(
             "Compare software versions, manage SHA-256 baselines, "
-            "and inspect ZIP packages safely."
+            "inspect ZIP packages safely, and analyze changed text files with deterministic rules."
         ),
     )
     parser.add_argument(
@@ -137,6 +143,36 @@ def _build_parser() -> argparse.ArgumentParser:
             "maximum total uncompressed size of regular files in bytes "
             f"(default: {DEFAULT_MAX_UNCOMPRESSED_SIZE})"
         ),
+    )
+
+    analyze_parser = subparsers.add_parser(
+        "analyze",
+        help="apply deterministic static rules to changed text files",
+    )
+    analyze_parser.add_argument(
+        "--baseline",
+        required=True,
+        type=Path,
+        help="directory containing the known baseline version",
+    )
+    analyze_parser.add_argument(
+        "--candidate",
+        required=True,
+        type=Path,
+        help="directory containing the version to inspect",
+    )
+    analyze_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("threatdiff-static-analysis.json"),
+        help="JSON report destination (default: ./threatdiff-static-analysis.json)",
+    )
+    analyze_parser.add_argument(
+        "--max-file-size-bytes",
+        type=_non_negative_integer,
+        default=DEFAULT_MAX_TEXT_FILE_SIZE,
+        metavar="BYTES",
+        help=f"maximum size of each selected text file (default: {DEFAULT_MAX_TEXT_FILE_SIZE})",
     )
 
     compare_parser = subparsers.add_parser(
@@ -250,6 +286,32 @@ def _print_package_summary(
     print("Note: nothing was extracted or executed; archive contents were treated as data.")
 
 
+def _print_static_analysis_summary(
+    result: StaticAnalysisResult,
+    report_path: Path,
+) -> None:
+    analyzed_files = sum(change.status != "removed" for change in result.changes)
+    analyzed_files -= len(result.skipped_files)
+    severity_counts = {
+        severity: sum(finding.severity == severity for finding in result.findings)
+        for severity in ("low", "medium", "high")
+    }
+    print("ThreatDiff static analysis completed.")
+    print(
+        f"Changed files: {len(result.changes)} | "
+        f"Analyzed files: {analyzed_files} | "
+        f"Skipped files: {len(result.skipped_files)}"
+    )
+    print(
+        f"Anomalies: {len(result.findings)} | "
+        f"High: {severity_counts['high']} | "
+        f"Medium: {severity_counts['medium']} | "
+        f"Low: {severity_counts['low']}"
+    )
+    print(f"JSON report: {report_path}")
+    print("Threat assessment: not determined; findings require human investigation.")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a process exit code."""
     parser = _build_parser()
@@ -296,6 +358,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             report_path = write_package_report(inspection, args.output)
             _print_package_summary(inspection, report_path)
+            return 0
+
+        if args.command == "analyze":
+            _ensure_output_is_outside_inputs(
+                args.output,
+                [args.baseline, args.candidate],
+            )
+            result = analyze_directory_changes(
+                args.baseline,
+                args.candidate,
+                max_file_size_bytes=args.max_file_size_bytes,
+            )
+            report_path = write_static_analysis_report(result, args.output)
+            _print_static_analysis_summary(result, report_path)
             return 0
 
         if args.command == "compare":
