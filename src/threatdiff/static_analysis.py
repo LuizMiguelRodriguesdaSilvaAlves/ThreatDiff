@@ -1,5 +1,6 @@
 """Deterministic static checks for newly introduced text-file indicators."""
 
+import hashlib
 import os
 import re
 import stat
@@ -172,6 +173,9 @@ def _read_selected_text(
     root: Path,
     relative_path: str,
     max_file_size_bytes: int,
+    *,
+    expected_sha256: str,
+    expected_size_bytes: int,
 ) -> tuple[str | None, str | None]:
     """Read one UTF-8 regular file without following a final-component symlink."""
     pure_path = PurePosixPath(relative_path)
@@ -186,6 +190,10 @@ def _read_selected_text(
         initial_stat = file_path.stat(follow_symlinks=False)
         if not stat.S_ISREG(initial_stat.st_mode):
             return None, "not_a_regular_file"
+        if initial_stat.st_size != expected_size_bytes:
+            raise StaticAnalysisError(
+                f"File size changed after comparison: {relative_path}"
+            )
         if initial_stat.st_size > max_file_size_bytes:
             return None, "file_too_large"
 
@@ -217,6 +225,10 @@ def _read_selected_text(
 
         if len(content) > max_file_size_bytes:
             return None, "file_too_large"
+        if hashlib.sha256(content).hexdigest() != expected_sha256:
+            raise StaticAnalysisError(
+                f"File content no longer matches its comparison hash: {relative_path}"
+            )
         if b"\x00" in content:
             return None, "binary_content"
         try:
@@ -333,10 +345,16 @@ def analyze_directory_changes(
             skipped.append(SkippedFile(change.path, "unsupported_extension"))
             continue
 
+        if change.candidate_sha256 is None or change.candidate_size_bytes is None:
+            raise StaticAnalysisError(
+                f"Candidate metadata is missing for changed file: {change.path}"
+            )
         candidate_text, candidate_reason = _read_selected_text(
             candidate_root,
             change.path,
             max_file_size_bytes,
+            expected_sha256=change.candidate_sha256,
+            expected_size_bytes=change.candidate_size_bytes,
         )
         if candidate_reason is not None:
             skipped.append(SkippedFile(change.path, candidate_reason))
@@ -345,10 +363,16 @@ def analyze_directory_changes(
 
         baseline_text = ""
         if change.status == "modified":
+            if change.baseline_sha256 is None or change.baseline_size_bytes is None:
+                raise StaticAnalysisError(
+                    f"Baseline metadata is missing for modified file: {change.path}"
+                )
             baseline_text_value, baseline_reason = _read_selected_text(
                 baseline_root,
                 change.path,
                 max_file_size_bytes,
+                expected_sha256=change.baseline_sha256,
+                expected_size_bytes=change.baseline_size_bytes,
             )
             if baseline_reason is not None:
                 skipped.append(
