@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from threatdiff.cli import main
 
 
@@ -79,12 +81,13 @@ def test_cli_analyze_rejects_negative_file_size_limit(tmp_path, capsys):
     baseline = _write_tree(tmp_path / "baseline", {})
     candidate = _write_tree(tmp_path / "candidate", {})
 
-    exit_code = main([
-        "analyze",
-        "--baseline", str(baseline),
-        "--candidate", str(candidate),
-        "--max-file-size-bytes", "-1",
-    ])
+    with pytest.raises(SystemExit) as exc_info:
+        main([
+            "analyze",
+            "--baseline", str(baseline),
+            "--candidate", str(candidate),
+            "--max-file-size-bytes", "-1",
+        ])
 
-    assert exit_code == 2
+    assert exc_info.value.code == 2
     assert "non-negative integer" in capsys.readouterr().err.lower()
