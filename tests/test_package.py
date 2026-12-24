@@ -68,7 +68,22 @@ def test_inspection_does_not_execute_archive_content(tmp_path):
     ],
 )
 def test_inspect_zip_rejects_unsafe_paths(tmp_path, member_name):
-    archive_path = _make_archive(tmp_path / "unsafe.zip", [(member_name, b"data")])
+    archive_path = tmp_path / "unsafe.zip"
+
+    if "\\" in member_name:
+        # zipfile normalizes backslashes when writing on Windows. Build a valid
+        # archive first, then change the same-length filename bytes in both
+        # ZIP headers so the test exercises the actual untrusted raw name.
+        normalized_name = member_name.replace("\\", "/")
+        _make_archive(archive_path, [(normalized_name, b"data")])
+        raw_archive = archive_path.read_bytes()
+        safe_bytes = normalized_name.encode("utf-8")
+        unsafe_bytes = member_name.encode("utf-8")
+        assert len(safe_bytes) == len(unsafe_bytes)
+        assert raw_archive.count(safe_bytes) == 2
+        archive_path.write_bytes(raw_archive.replace(safe_bytes, unsafe_bytes))
+    else:
+        _make_archive(archive_path, [(member_name, b"data")])
 
     with pytest.raises(PackageInspectionError, match="Unsafe|normalized"):
         inspect_zip_archive(archive_path)
