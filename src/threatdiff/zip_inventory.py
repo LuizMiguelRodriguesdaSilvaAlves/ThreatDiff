@@ -192,7 +192,9 @@ def inspect_zip_archive(
 
             for info in infos:
                 kind = _entry_kind(info)
-                member_path = _validate_member_path(info.filename, kind == "directory")
+                # On Windows, ZipInfo.filename may normalize backslashes to slashes.
+                # Validate the original central-directory name before that normalization.
+                member_path = _validate_member_path(info.orig_filename, kind == "directory")
                 _validate_member_layout(member_path, kind, known_paths)
 
                 if info.flag_bits & (0x1 | 0x40):
